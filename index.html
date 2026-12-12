@@ -90,6 +90,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 .gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
 .gallery img{flex:0 0 100%;min-width:0;height:260px;object-fit:cover;border-radius:12px;scroll-snap-align:start}
 .gallery img:not(:only-child){flex-basis:90%}
+.gallery.full img{height:min(65dvh,520px);object-fit:contain}
 fieldset{border:0;padding:0;margin:14px 0 0}
 legend{font-weight:700;padding:0;margin-bottom:8px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
@@ -177,7 +178,7 @@ input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height
     </div>
     <h3>Dishes</h3>
     <ul id="manage"></ul>
-    <div class="row"><button class="btn primary" id="addDish">Add dish</button></div>
+    <div class="row"><button class="btn primary" id="addDish">Add dish</button><button class="btn" id="openExport">Export</button><button class="btn" id="openImport">Import</button></div>
     <h3>Publishing</h3>
     <label class="field">GitHub token <small>(chef's phone only)</small><input type="password" id="token" autocomplete="off" placeholder="github_pat_…"></label>
     <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> for the chef-menu repository only, with Contents set to read and write. It stays in this browser.</p>
@@ -203,6 +204,34 @@ input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height
     <p class="status" id="editStatus" role="status"></p>
     <div class="row"><button class="btn primary">Save dish</button><button type="button" class="btn danger" id="del">Delete dish</button></div>
   </form>
+</dialog>
+
+<dialog id="photoDlg">
+  <div class="head"><h2 id="photoTitle"></h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body" id="photoBody"></div>
+</dialog>
+
+<dialog id="exportDlg">
+  <div class="head"><h2>Export recipes</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <ul class="list shop"><li><label><input type="checkbox" id="expAll"><span>All dishes</span></label></li></ul>
+    <ul class="list shop" id="expList"></ul>
+    <div class="row"><button class="btn primary" id="expDownload">Download .md</button><button class="btn" id="expCopy">Copy</button></div>
+    <p class="status" id="expStatus" role="status"></p>
+  </div>
+</dialog>
+
+<dialog id="importDlg">
+  <div class="head"><h2>Import recipes</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <p class="hint">Adds new dishes and updates matching ones. Nothing is deleted, and pictures are kept.</p>
+    <div class="row"><label class="btn" style="cursor:pointer">Choose file<input type="file" id="impFile" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden></label></div>
+    <label class="field">Or paste the Markdown<textarea class="md" id="impText"></textarea></label>
+    <div class="row"><button class="btn" id="impReview">Review changes</button></div>
+    <p class="status" id="impStatus" role="status"></p>
+    <ul class="list" id="impList"></ul>
+    <div class="row"><button class="btn primary" id="impApply" hidden></button></div>
+  </div>
 </dialog>
 
 <dialog id="pickDlg">
@@ -283,7 +312,7 @@ function render(){
       savePicks(); render();
     };
     const thumb = src(d.photos[0]) && el('button',{className:'thumb',ariaLabel:'See ' + d.name}, el('img',{src:src(d.photos[0]),alt:''}));
-    if(thumb) thumb.onclick = () => openRecipe(d, on ? picks.get(d.id) : null);
+    if(thumb) thumb.onclick = () => openPhotos(d);
     const sub = on && chosen(picks.get(d.id)) || d.blurb;
     const pick = el('button',{className:'pick'},
       el('span',{}, el('span',{className:'name',textContent:d.name}), sub && el('span',{className:'blurb',textContent:sub})));
@@ -301,7 +330,7 @@ function render(){
   $('#discard').hidden = !dirty;
   $('#publish').disabled = !dirty || busy;
   $('#publish').textContent = dirty ? 'Publish' : 'Nothing to publish';
-  $('#addDish').disabled = busy;
+  $('#addDish').disabled = $('#openImport').disabled = busy;
   const m = $('#manage'); m.textContent = '';
   for(const d of dishes){
     const b = el('button',{className:'btn',textContent:'Edit',disabled:busy,ariaLabel:'Edit '+d.name});
@@ -491,6 +520,12 @@ function markdown(text){
   close();
   return out;
 }
+function openPhotos(d){
+  $('#photoTitle').textContent = d.name;
+  $('#photoBody').textContent = '';
+  $('#photoBody').append(el('div',{className:'gallery full'}, ...d.photos.map(src).filter(Boolean).map(u => el('img',{src:u,alt:d.name}))));
+  $('#photoDlg').showModal();
+}
 function openRecipe(d, choices){
   $('#recipeTitle').textContent = label(d.name, choices);
   $('#recipeBody').innerHTML = markdown(tailor(d, choices));
@@ -633,6 +668,130 @@ $('#del').onclick = async () => {
   if(!await ask(`Delete “${editing.name}” and its recipe?`, 'Delete dish')) return;
   dishes = dishes.filter(d => d !== editing); picks.delete(editing.id); savePicks();
   $('#editDlg').close(); saveDraft();
+};
+
+/* ---------- import and export ---------- */
+const GUIDE = `<!--
+Recipes from the Chef Dymas menu, to edit and import back.
+- Each dish starts with a "dish:" comment. Keep its id. For a new dish, write "new" as the id.
+- Under the "# Name" line: "Description:", "Category:", then one line per required choice, like "Choice: Meat = Beef, Chicken". Leave a blank line before the recipe.
+- Recipe lines written "- [ ] item" go on the shopping list.
+- End a recipe line with {Beef} to use it only when Beef is chosen.
+- Return the whole file, comments included.
+-->`;
+function toMarkdown(list){
+  const blocks = list.map(d => [`<!-- dish: ${d.id} -->`, `# ${d.name}`, `Description: ${d.blurb || ''}`, `Category: ${d.category || ''}`,
+    ...d.options.map(o => `Choice: ${o.name} = ${o.choices.join(', ')}`), '', d.recipe || ''].join('\n').trimEnd());
+  return [GUIDE, ...blocks, '<!-- end -->'].join('\n\n') + '\n';
+}
+function fromMarkdown(text){
+  text = text.replace(/\r\n?/g, '\n');
+  // Claude often wraps a returned file in a code fence, sometimes with a sentence before or after.
+  const fence = text.match(/^(`{3,})[\w-]*\n([\s\S]*?<!--\s*dish:[\s\S]*?)\n\1\s*$/m);
+  if(fence) text = fence[2];
+  const parts = text.split(/^<!--\s*end\s*-->/m)[0].split(/^<!--\s*dish:\s*([\w-]*)\s*-->[ \t]*$/m);
+  const found = [];
+  for(let i = 1; i < parts.length; i += 2){
+    const lines = parts[i+1].replace(/^\s*\n/,'').split('\n');
+    const name = lines.shift()?.match(/^#\s+(.+)/)?.[1].trim();
+    if(!name) throw new Error('Each dish needs a "# Name" line right under its comment.');
+    while(lines.length && !lines[0].trim()) lines.shift();
+    const d = {id:parts[i], name, options:[]};
+    let m;
+    while(lines.length && (m = lines[0].match(/^(Description|Category|Choice):\s*(.*)$/i))){
+      lines.shift();
+      const key = m[1].toLowerCase(), value = m[2].trim();
+      if(key === 'description') d.blurb = value;
+      else if(key === 'category') d.category = value;
+      else {
+        const [, q, list] = value.match(/^([^=]+)=(.+)$/) || [];
+        const choices = [...new Set((list || '').split(',').map(c => c.trim()).filter(Boolean))];
+        if(!q?.trim() || choices.length < 2 || d.options.some(o => o.name === q.trim()))
+          throw new Error(`Check the choices for ${name}. Use "Choice: Meat = Beef, Chicken".`);
+        d.options.push({name:q.trim(), choices});
+      }
+    }
+    d.recipe = lines.join('\n').trim();
+    found.push(d);
+  }
+  if(!found.length) throw new Error('No dishes found. The file needs its "dish:" comment lines.');
+  return found;
+}
+// Matches by id, then by name. Returns only what would actually change.
+function plan(incoming){
+  const changes = [], seen = new Set();
+  let same = 0;
+  for(const n of incoming){
+    const old = dishes.find(d => d.id === n.id) || dishes.find(d => d.name.toLowerCase() === n.name.toLowerCase());
+    const key = old?.id || n.name.toLowerCase();
+    if(seen.has(key)) throw new Error(`${n.name} appears twice.`);
+    seen.add(key);
+    const next = {name:n.name, blurb:n.blurb ?? old?.blurb ?? '', category:n.category ?? old?.category ?? '', options:n.options, recipe:n.recipe || old?.recipe || ''};
+    if(!old){ changes.push({next, what:'New dish'}); continue; }
+    const fields = [['name','name'],['blurb','description'],['category','category'],['options','choices'],['recipe','recipe']]
+      .filter(([k]) => JSON.stringify(next[k]) !== JSON.stringify(k === 'options' ? old[k] : (old[k] || '').trim())).map(([,label]) => label);
+    if(fields.length) changes.push({old, next, what:'Updates ' + fields.join(', ')}); else same++;
+  }
+  return {changes, same};
+}
+
+$('#openExport').onclick = () => {
+  const list = $('#expList'); list.textContent = '';
+  for(const d of dishes) list.append(el('li',{}, el('label',{}, el('input',{type:'checkbox',value:d.id,checked:true}), el('span',{textContent:d.name}))));
+  $('#expAll').checked = true; $('#expStatus').textContent = ''; exportReady();
+  $('#exportDlg').showModal();
+};
+const boxes = () => [...document.querySelectorAll('#expList input')];
+const selectedMarkdown = () => toMarkdown(dishes.filter(d => boxes().some(b => b.checked && b.value === d.id)));
+function exportReady(){
+  const n = boxes().filter(b => b.checked).length;
+  $('#expAll').checked = n === boxes().length;
+  $('#expDownload').disabled = $('#expCopy').disabled = !n;
+}
+$('#expAll').onchange = e => { boxes().forEach(b => b.checked = e.target.checked); exportReady(); };
+$('#expList').onchange = exportReady;
+$('#expDownload').onclick = () => {
+  const url = URL.createObjectURL(new Blob([selectedMarkdown()], {type:'text/markdown'}));
+  el('a',{href:url, download:'chef-menu.md'}).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('#expStatus').textContent = 'Saved chef-menu.md to your downloads.';
+};
+$('#expCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(selectedMarkdown()); $('#expStatus').textContent = 'Copied.'; }
+  catch(e) { $('#expStatus').textContent = "Couldn't copy. Use Download instead."; }
+};
+
+let pending = null;
+function clearReview(message = ''){
+  pending = null; $('#impList').textContent = ''; $('#impApply').hidden = true; $('#impStatus').textContent = message;
+}
+function review(){
+  clearReview();
+  try {
+    const {changes, same} = plan(fromMarkdown($('#impText').value));
+    for(const c of changes) $('#impList').append(el('li',{}, el('span',{}, el('span',{textContent:c.next.name}), el('small',{textContent:c.what}))));
+    $('#impStatus').textContent = changes.length
+      ? (same ? `${same} unchanged dish${same > 1 ? 'es' : ''} left alone.` : '')
+      : 'Nothing to change.';
+    if(changes.length){ pending = changes; $('#impApply').hidden = false; $('#impApply').textContent = `Import ${changes.length} dish${changes.length > 1 ? 'es' : ''}`; }
+  } catch(e) { $('#impStatus').textContent = e.message; }
+}
+$('#openImport').onclick = () => { $('#impText').value = ''; $('#impFile').value = ''; clearReview(); $('#importDlg').showModal(); };
+$('#impText').oninput = () => clearReview();
+$('#impReview').onclick = review;
+$('#impFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  $('#impText').value = await f.text(); e.target.value = ''; review();
+};
+$('#impApply').onclick = () => {
+  if(!pending) return;
+  pending.forEach(({old, next}, i) => {
+    if(old) Object.assign(old, next);
+    else dishes.push({id:'d' + Date.now().toString(36) + i, photos:[], ...next});
+  });
+  const n = pending.length;
+  $('#importDlg').close(); saveDraft();
+  $('#pubStatus').textContent = `Imported ${n} dish${n > 1 ? 'es' : ''}. Publish to share the changes.`;
 };
 
 /* ---------- GitHub ---------- */
