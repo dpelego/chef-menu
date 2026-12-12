@@ -2,10 +2,10 @@
  "dishes": [
   {
    "id": "balls",
-   "name": "Cream cheese sausage balls",
-   "blurb": "Pepper jack, cheddar and aged Asiago",
+   "name": "Sausage balls",
+   "blurb": "Pork sausage balls",
    "category": "Breakfast",
-   "photo": "images/balls-1797063800264.jpg",
+   "photo": "",
    "recipe": "*Makes ~80. Double batch. 350°F · 20–25 min*\n\n## Ingredients\n\n- [ ] 2 rolls (2 lb) Jimmy Dean pork sausage, raw\n- [ ] 2 blocks (16 oz) cream cheese, softened\n- [ ] 4 cups Bisquick, spooned into the cup and leveled\n- [ ] 2 cups (8 oz) pepper jack, grated from the block\n- [ ] 1 cup (4 oz) cheddar, grated from the block\n- [ ] 1 cup (2–3 oz) aged Asiago, finely grated\n- [ ] ½ cup grated onion (about ½ medium onion), squeezed dry\n- [ ] 1 tsp garlic powder (optional)\n\n## Steps\n\n1. **Soften** Leave the cream cheese out 20–30 minutes. Heat the oven to 350°F and line the sheets with parchment.\n2. **Onion** Grate the onion on a box grater, wrap it in a paper towel, and squeeze out as much juice as you can. The cream cheese already makes the mix wet, and extra liquid makes the balls spread.\n3. **Mix** Beat the sausage and cream cheese until no white streaks remain. Add the onion, Bisquick, all three cheeses and the garlic powder, and mix until there are no dry pockets. The mixture should be sticky; adding more mix makes them dry. If it's too sticky to roll, chill it 15–20 minutes or wet your hands.\n4. **Shape** Scoop 1½-tablespoon portions and roll them into balls, about an inch apart.\n5. **Freeze extras** Put a tray of raw balls in the freezer until solid (about 4 hours), then bag them.\n6. **Bake** Chill the tray you're baking for 15 minutes first so the balls hold their shape. Bake 20–25 minutes, until golden and 160°F in the center. Don't overbake them.\n7. **Store** Cool, then refrigerate in an airtight container for up to 3 days. Bake frozen ones straight from the freezer, adding a few minutes.\n\nAbout 6–7 balls per breakfast. They're fine cold, or microwave a few seconds."
   },
   {
@@ -18,7 +18,7 @@
   },
   {
    "id": "mozz",
-   "name": "Mozzarella & prosciutto sandwich",
+   "name": "Tomato Mozzarella Prosciutto Sandwich",
    "blurb": "Sun-dried tomatoes and pesto on a French roll",
    "category": "Breakfast",
    "photo": "",
@@ -34,7 +34,7 @@
   },
   {
    "id": "chorizo",
-   "name": "Chicken chorizo & potato burritos",
+   "name": "Chorizo Egg & potato burritos",
    "blurb": "Crisp potatoes, soft eggs, pepper jack",
    "category": "Breakfast",
    "photo": "",
@@ -66,7 +66,7 @@
   },
   {
    "id": "stew",
-   "name": "Coconut Japanese chicken curry",
+   "name": "Japanese Chicken curry",
    "blurb": "Served over rice",
    "category": "",
    "photo": "",
