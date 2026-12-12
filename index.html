@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f8fb">
+<meta name="theme-color" content="#1b4fd1">
 <title>Chef Dymas</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;700&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
 <script>try{var t=localStorage.getItem('chef-look');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-[data-theme="blue"]{--bg:#f6f8fb;--surface:#fff;--ink:#17202e;--muted:#5a667a;--line:#dfe5ee;--accent:#2460d8;--on:#fff;--display:"Source Serif 4",Georgia,serif;--weight:500;--size:1.13rem;--radius:14px;color-scheme:light}
+[data-theme="blue"]{--bg:#dbe8ff;--surface:#fff;--ink:#0c1d45;--muted:#48598a;--line:#c2d4f7;--accent:#1b4fd1;--on:#fff;--head:#1b4fd1;--head-ink:#fff;--head-muted:#d6e2ff;--display:"Source Serif 4",Georgia,serif;--weight:500;--size:1.13rem;--radius:14px;color-scheme:light}
+[data-theme="forest"]{--bg:#10251a;--surface:#1a3a28;--ink:#eef5e9;--muted:#abc6b0;--line:#2f5640;--accent:#a3d682;--on:#0e2416;--display:"Source Serif 4",Georgia,serif;--weight:500;--size:1.13rem;--radius:14px;color-scheme:dark}
 [data-theme="porcelain"]{--bg:#eef1ee;--surface:#fff;--ink:#16201b;--muted:#5c6861;--line:#d9e0da;--accent:#1f5c46;--on:#fff;--display:"Fraunces",Georgia,serif;--weight:450;--size:1.16rem;--radius:18px;color-scheme:light}
 [data-theme="supper"]{--bg:#241019;--surface:#321826;--ink:#f5eadb;--muted:#c0a7b1;--line:#4d2b3c;--accent:#dcae54;--on:#241019;--display:"Cormorant Garamond",Georgia,serif;--weight:700;--size:1.4rem;--radius:6px;color-scheme:dark}
 *{box-sizing:border-box}
@@ -27,16 +28,18 @@ h1,h2,h3,.name{font-family:var(--display);font-weight:var(--weight);line-height:
 .icon{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-header.wrap{display:flex;justify-content:space-between;align-items:flex-start;padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:18px}
+header{background:var(--head,transparent);color:var(--head-ink,inherit);margin-bottom:14px}
+header .wrap{display:flex;justify-content:space-between;align-items:flex-start;padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:18px}
 h1{font-size:2.5rem;margin:0}
-header p{margin:4px 0 0;color:var(--muted)}
+header p{margin:4px 0 0;color:var(--head-muted,var(--muted))}
 #banner{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 12px 10px 16px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.9rem}
 
 #list{list-style:none;margin:0 auto;padding:4px 14px;background:var(--surface);border-radius:var(--radius)}
 #list li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:12px 0}
 #list li:last-child{border-bottom:0}
 .pick{flex:1;display:flex;gap:14px;align-items:center;text-align:left;min-width:0;min-height:52px}
-.pick img{width:68px;height:68px;object-fit:cover;border-radius:calc(var(--radius) - 4px);flex:none}
+.thumb{flex:none;margin-right:10px}
+.thumb img{display:block;width:68px;height:68px;object-fit:cover;border-radius:calc(var(--radius) - 4px)}
 .name{display:block;font-size:var(--size)}
 .blurb{display:block;color:var(--muted);font-size:.85rem;line-height:1.4;margin-top:2px}
 .rec{color:var(--muted);opacity:.7;width:36px}
@@ -79,9 +82,25 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 .shop label{display:flex;gap:12px;align-items:flex-start;flex:1;padding:3px 0}
 .shop input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--accent)}
 .shop input:checked+span{text-decoration:line-through;color:var(--muted)}
-#preview{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-top:8px}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.thumbs figure{margin:0;width:96px;text-align:center}
+.thumbs img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block}
+.thumbs button{font-size:.8rem;font-weight:700;color:var(--accent);padding:4px 6px;min-height:32px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:0 12px 10px;margin-top:10px}
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.gallery img{flex:0 0 100%;min-width:0;height:260px;object-fit:cover;border-radius:12px;scroll-snap-align:start}
+.gallery img:not(:only-child){flex-basis:90%}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:700;padding:0;margin-bottom:8px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{cursor:pointer;position:relative}
+.choices input{position:absolute;opacity:0;pointer-events:none}
+.choices span{display:block;border:1.5px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px}
+.choices input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.choices input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#crop{display:block;margin:0 auto;max-width:100%;max-height:44dvh;touch-action:none;cursor:move;border-radius:8px;background:var(--bg)}
+input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height:32px}
 
-#recipeBody>img{width:100%;max-height:280px;object-fit:cover;border-radius:12px}
 #recipeBody h2{font-size:1.3rem;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
 #recipeBody ul,#recipeBody ol{padding-left:22px}
 #recipeBody li{margin-bottom:8px}
@@ -93,17 +112,16 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 #recipeBody table{width:100%;border-collapse:collapse;font-size:.9rem}
 #recipeBody td,#recipeBody th{text-align:left;border-bottom:1px solid var(--line);padding:6px 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-[data-theme="blue"] body{font-family:"Inter",system-ui,sans-serif}
-[data-theme="blue"] #list{border:1px solid var(--line)}
-[data-theme="blue"] .btn{border-radius:10px;font-weight:600}
-.themes{grid-template-columns:repeat(3,1fr)!important}
+[data-theme="blue"] body,[data-theme="forest"] body{font-family:"Inter",system-ui,sans-serif}
+[data-theme="blue"] #list,[data-theme="forest"] #list{border:1px solid var(--line)}
+[data-theme="blue"] .btn,[data-theme="forest"] .btn{border-radius:10px;font-weight:600}
 </style>
 </head>
 <body>
-<header class="wrap">
+<header><div class="wrap">
   <div><h1>Chef Dymas</h1><p>What are you craving?</p></div>
   <button class="icon" id="gear" aria-label="Settings" disabled><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
-</header>
+</div></header>
 <main class="wrap">
   <div id="banner" hidden><span>Changes are only on this phone.</span><button class="btn primary" id="bannerPublish">Publish</button></div>
   <ul id="list"><li class="empty">Loading the menu…</li></ul>
@@ -152,7 +170,8 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
     <ul class="list" id="orders"></ul>
     <h3>Theme</h3>
     <div class="themes">
-      <button data-set="blue"><span class="swatch"><i style="background:#f6f8fb"></i><i style="background:#fff"></i><i style="background:#2460d8"></i></span>Blue</button>
+      <button data-set="blue"><span class="swatch"><i style="background:#1b4fd1"></i><i style="background:#dbe8ff"></i><i style="background:#fff"></i></span>Blue</button>
+      <button data-set="forest"><span class="swatch"><i style="background:#10251a"></i><i style="background:#1a3a28"></i><i style="background:#a3d682"></i></span>Forest</button>
       <button data-set="porcelain"><span class="swatch"><i style="background:#eef1ee"></i><i style="background:#fff"></i><i style="background:#1f5c46"></i></span>Porcelain</button>
       <button data-set="supper"><span class="swatch"><i style="background:#241019"></i><i style="background:#321826"></i><i style="background:#dcae54"></i></span>Supper club</button>
     </div>
@@ -173,14 +192,36 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
     <label class="field">Name<input type="text" id="fName" required maxlength="80"></label>
     <label class="field">Short description <small>(optional)</small><input type="text" id="fBlurb" maxlength="140"></label>
     <label class="field">Category <small>(optional)</small><input type="text" id="fCat" list="cats" maxlength="40"></label><datalist id="cats"></datalist>
-    <label class="field">Picture <small>(optional)</small></label>
-    <img id="preview" alt="" hidden>
-    <div class="row" style="margin-top:6px"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="fPhoto" accept="image/*" hidden></label><button type="button" class="btn" id="noPhoto">Remove picture</button></div>
+    <label class="field">Pictures <small>(optional, the first is the cover)</small></label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row" style="margin-top:8px"><label class="btn" style="cursor:pointer">Add pictures<input type="file" id="fPhoto" accept="image/*" multiple hidden></label></div>
+    <label class="field">Required choices <small>(optional)</small></label>
+    <div id="opts"></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn" id="addOpt">Add a choice</button></div>
     <label class="field">Recipe <small>(optional, Markdown)</small><textarea class="md" id="fRecipe"></textarea></label>
-    <p class="hint">## Heading · - item · - [ ] checkbox · 1. step · **bold** · &gt; note. Checkbox lines go on the shopping list.</p>
+    <p class="hint">## Heading · - item · - [ ] checkbox · 1. step · **bold** · &gt; note. Checkbox lines go on the shopping list. End a line with {Beef} to use it only when Beef is chosen.</p>
     <p class="status" id="editStatus" role="status"></p>
     <div class="row"><button class="btn primary">Save dish</button><button type="button" class="btn danger" id="del">Delete dish</button></div>
   </form>
+</dialog>
+
+<dialog id="pickDlg">
+  <div class="head"><h2 id="pickTitle"></h2><button class="icon close" aria-label="Close"></button></div>
+  <form class="body" id="pickForm">
+    <div id="pickGroups"></div>
+    <div class="row" style="margin-top:20px"><button class="btn primary" id="pickAdd">Add to order</button></div>
+  </form>
+</dialog>
+
+<dialog id="cropDlg">
+  <div class="head"><h2>Edit picture</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <canvas id="crop" aria-label="Drag to move the picture"></canvas>
+    <div class="row" id="shapes"><button type="button" class="btn" data-shape="0">Original</button><button type="button" class="btn" data-shape="1">Square</button><button type="button" class="btn" data-shape="1.3333">4:3</button><button type="button" class="btn" id="rotate">Rotate</button></div>
+    <label class="field">Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label>
+    <label class="field">Brightness<input type="range" id="bright" min="60" max="150" step="1"></label>
+    <div class="row"><button type="button" class="btn primary" id="cropSave">Save picture</button></div>
+  </div>
 </dialog>
 
 <dialog id="confirmDlg">
@@ -200,12 +241,33 @@ const ICONS = {
   book:'<svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zm0 0v13"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>'
 };
-let dishes = [], base = '', dirty = false, busy = false, editing = null, photo = '';
+let dishes = [], base = '', dirty = false, busy = false, editing = null, photos = [];
 let token = store.get('chef-token') || '';
-const picks = new Set(JSON.parse(store.get('chef-picks') || '[]'));
+// picks maps a dish id to its choices, e.g. {Meat:'Beef'}. Older saves were a plain list of ids.
+let saved = [];
+try { saved = JSON.parse(store.get('chef-picks') || '[]'); } catch(e) {}
+const picks = new Map(saved.map(x => Array.isArray(x) ? x : [x, {}]));
 const shots = {}; // just-published pictures, until GitHub Pages serves them
 const src = p => shots[p] || (/^(data:image\/|images\/)/.test(p) ? p : '');
 
+// Older dishes have a single "photo"; everything now uses a "photos" list.
+const upgrade = list => list.map(({photo, ...d}) => ({...d, photos:d.photos || (photo ? [photo] : []), options:d.options || []}));
+const isPicked = d => picks.has(d.id) && d.options.every(o => o.choices.includes(picks.get(d.id)[o.name]));
+const chosen = c => Object.values(c || {}).join(', ');
+const label = (name, c) => chosen(c) ? `${name} (${chosen(c)})` : name;
+// Applies the {Choice} tags at the end of recipe lines. With choices, other lines are dropped; without, they are labelled.
+function tailor(d, choices){
+  const known = new Set((d.options || []).flatMap(o => o.choices.map(c => c.toLowerCase())));
+  const mine = Object.values(choices || {}).map(c => c.toLowerCase());
+  return (d.recipe || '').split('\n').flatMap(line => {
+    const m = line.match(/^(.*?)\s*\{([^{}]+)\}\s*$/);
+    if(!m) return [line];
+    const tags = m[2].split(',').map(t => t.trim().toLowerCase());
+    if(!tags.every(t => known.has(t))) return [line];
+    if(!mine.length) return [`${m[1]} (${m[2]} only)`];
+    return tags.some(t => mine.includes(t)) ? [m[1]] : [];
+  }).join('\n');
+}
 function el(tag, props, ...kids){ const n = document.createElement(tag); Object.assign(n, props); n.append(...kids.filter(Boolean)); return n; }
 
 /* ---------- menu ---------- */
@@ -213,18 +275,26 @@ function render(){
   const list = $('#list'); list.textContent = '';
   if(!dishes.length) list.append(el('li',{className:'empty',textContent:'No dishes yet. Add one in settings.'}));
   for(const d of dishes){
-    const on = picks.has(d.id);
+    const on = isPicked(d);
+    const toggle = () => {
+      if(on) picks.delete(d.id);
+      else if(d.options.length) return openPick(d);
+      else picks.set(d.id, {});
+      savePicks(); render();
+    };
+    const thumb = src(d.photos[0]) && el('button',{className:'thumb',ariaLabel:'See ' + d.name}, el('img',{src:src(d.photos[0]),alt:''}));
+    if(thumb) thumb.onclick = () => openRecipe(d, on ? picks.get(d.id) : null);
+    const sub = on && chosen(picks.get(d.id)) || d.blurb;
     const pick = el('button',{className:'pick'},
-      src(d.photo) && el('img',{src:src(d.photo),alt:''}),
-      el('span',{}, el('span',{className:'name',textContent:d.name}), d.blurb && el('span',{className:'blurb',textContent:d.blurb})));
+      el('span',{}, el('span',{className:'name',textContent:d.name}), sub && el('span',{className:'blurb',textContent:sub})));
     const add = el('button',{className:'icon add',innerHTML:on?ICONS.check:ICONS.plus,ariaLabel:(on?'Remove ':'Add ')+d.name});
     pick.setAttribute('aria-pressed', on); add.setAttribute('aria-pressed', on);
-    pick.onclick = add.onclick = () => { on ? picks.delete(d.id) : picks.add(d.id); savePicks(); render(); };
+    pick.onclick = add.onclick = toggle;
     const rec = d.recipe && el('button',{className:'icon rec',innerHTML:ICONS.book,ariaLabel:'Recipe for '+d.name,title:'Recipe'});
-    if(rec) rec.onclick = () => openRecipe(d);
-    list.append(el('li',{className:on?'selected':''}, pick, rec, add));
+    if(rec) rec.onclick = () => openRecipe(d, on ? picks.get(d.id) : null);
+    list.append(el('li',{className:on?'selected':''}, thumb, pick, rec, add));
   }
-  const n = dishes.filter(d => picks.has(d.id)).length;
+  const n = dishes.filter(isPicked).length;
   $('#bar').hidden = !n;
   $('#review').textContent = 'Review order (' + n + ')';
   $('#banner').hidden = !dirty;
@@ -241,12 +311,35 @@ function render(){
 }
 const savePicks = () => store.set('chef-picks', JSON.stringify([...picks]));
 
+/* ---------- required choices ---------- */
+let picking = null;
+function openPick(d){
+  picking = d;
+  $('#pickTitle').textContent = d.name;
+  const box = $('#pickGroups'); box.textContent = '';
+  d.options.forEach((o, i) => box.append(el('fieldset',{}, el('legend',{textContent:o.name}),
+    el('div',{className:'choices'}, ...o.choices.map(c => el('label',{}, el('input',{type:'radio',name:'o'+i,value:c}), el('span',{textContent:c})))))));
+  $('#pickAdd').disabled = true;
+  $('#pickDlg').showModal();
+}
+const answers = () => picking.options.map((o, i) => [o.name, $(`#pickForm input[name=o${i}]:checked`)?.value]);
+$('#pickForm').onchange = () => $('#pickAdd').disabled = answers().some(([,v]) => !v);
+$('#pickForm').onsubmit = e => {
+  e.preventDefault();
+  if(answers().some(([,v]) => !v)) return;
+  picks.set(picking.id, Object.fromEntries(answers()));
+  savePicks(); $('#pickDlg').close(); render();
+};
+
 /* ---------- order ---------- */
 let stamp = 0;
 function orderText(){
-  const note = $('#note').value.trim();
-  return "I'd love:\n" + dishes.filter(d => picks.has(d.id)).map(d => '• ' + d.name).join('\n') + (note ? '\nNote: ' + note : '')
-    + '\n\nSave this order: ' + location.origin + location.pathname + '#' + new URLSearchParams({order:dishes.filter(d => picks.has(d.id)).map(d => d.id).join('.'), t:stamp, note});
+  const note = $('#note').value.trim(), mine = dishes.filter(isPicked);
+  const link = {order:mine.map(d => d.id).join('.'), t:stamp, note};
+  const c = Object.fromEntries(mine.filter(d => d.options.length).map(d => [d.id, picks.get(d.id)]));
+  if(Object.keys(c).length) link.c = JSON.stringify(c);
+  return "I'd love:\n" + mine.map(d => '• ' + label(d.name, picks.get(d.id))).join('\n') + (note ? '\nNote: ' + note : '')
+    + '\n\nSave this order: ' + location.origin + location.pathname + '#' + new URLSearchParams(link);
 }
 function updateOrder(){
   const t = orderText();
@@ -267,7 +360,7 @@ let orders = [], current = null;
 try { orders = JSON.parse(store.get('chef-orders') || '[]'); } catch(e) {}
 const saveOrders = () => store.set('chef-orders', JSON.stringify(orders));
 const when = t => new Date(t).toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-const dishName = i => dishes.find(d => d.id === i.id)?.name || i.name;
+const dishName = i => label(dishes.find(d => d.id === i.id)?.name || i.name, i.choices);
 
 function renderOrders(){
   const list = $('#orders'); list.textContent = '';
@@ -286,7 +379,7 @@ function openSaved(o){
   for(const i of o.items){
     const d = dishes.find(x => x.id === i.id);
     const b = d?.recipe && el('button',{className:'btn',textContent:'Recipe'});
-    if(b) b.onclick = () => openRecipe(d);
+    if(b) b.onclick = () => openRecipe(d, i.choices);
     list.append(el('li',{}, el('span',{textContent:dishName(i)}), b || el('small',{textContent:'No recipe'})));
   }
   $('#savedDlg').showModal();
@@ -296,9 +389,11 @@ function takeOrderLink(){
   if(!q.get('order')) return;
   history.replaceState(null, '', location.pathname);
   const at = Number(q.get('t')) || Date.now();
-  const items = q.get('order').split('.').map(id => dishes.find(d => d.id === id)).filter(Boolean).map(d => ({id:d.id, name:d.name}));
+  let c = {};
+  try { c = JSON.parse(q.get('c') || '{}'); } catch(e) {}
+  const items = q.get('order').split('.').map(id => dishes.find(d => d.id === id)).filter(Boolean).map(d => ({id:d.id, name:d.name, choices:c[d.id] || {}}));
   if(!items.length) return;
-  const id = at + ':' + items.map(i => i.id).join('.');
+  const id = at + ':' + items.map(i => i.id + chosen(i.choices)).join('.');
   let o = orders.find(x => x.id === id);
   if(!o){ o = {id, at, items, note:q.get('note') || '', ticks:[]}; orders.unshift(o); orders.sort((a,b) => b.at - a.at); saveOrders(); renderOrders(); }
   openSaved(o);
@@ -330,7 +425,7 @@ function shopping(o){
   const groups = new Map(), missing = [];
   for(const i of o.items){
     const d = dishes.find(x => x.id === i.id);
-    const lines = [...(d?.recipe || '').matchAll(/^\s*[-*]\s+\[[ xX]\]\s+(.+)$/gm)].map(m => m[1].replace(/\*\*/g,'').trim());
+    const lines = [...(d ? tailor(d, i.choices) : '').matchAll(/^\s*[-*]\s+\[[ xX]\]\s+(.+)$/gm)].map(m => m[1].replace(/\*\*/g,'').trim());
     if(!lines.length){ missing.push(dishName(i)); continue; }
     for(const line of lines){
       const p = parse(line);
@@ -396,10 +491,11 @@ function markdown(text){
   close();
   return out;
 }
-function openRecipe(d){
-  $('#recipeTitle').textContent = d.name;
-  $('#recipeBody').innerHTML = markdown(d.recipe);
-  if(src(d.photo)) $('#recipeBody').prepend(el('img',{src:src(d.photo),alt:''}));
+function openRecipe(d, choices){
+  $('#recipeTitle').textContent = label(d.name, choices);
+  $('#recipeBody').innerHTML = markdown(tailor(d, choices));
+  const shots = d.photos.map(src).filter(Boolean);
+  if(shots.length) $('#recipeBody').prepend(el('div',{className:'gallery'}, ...shots.map(u => el('img',{src:u,alt:d.name}))));
   $('#recipeDlg').showModal();
   $('#recipeDlg').scrollTop = 0;
 }
@@ -411,40 +507,114 @@ function saveDraft(){
   $('#pubStatus').textContent = ok ? '' : "Too big to keep on this phone. Publish before closing the page.";
   render();
 }
-function showPreview(){ $('#preview').hidden = !photo; $('#preview').src = src(photo); $('#noPhoto').hidden = !photo; }
+function showThumbs(){
+  const box = $('#thumbs'); box.textContent = '';
+  photos.forEach((p, i) => {
+    const edit = el('button',{type:'button',textContent:'Edit'}), remove = el('button',{type:'button',textContent:'Remove'});
+    const cover = i && el('button',{type:'button',textContent:'Make cover'});
+    edit.onclick = () => openCrop(i);
+    remove.onclick = () => { photos.splice(i, 1); showThumbs(); };
+    if(cover) cover.onclick = () => { photos.unshift(...photos.splice(i, 1)); showThumbs(); };
+    box.append(el('figure',{}, el('img',{src:src(p),alt:'Picture ' + (i+1)}), edit, remove, cover));
+  });
+}
+function addOptRow(o){
+  const name = el('input',{type:'text',value:o?.name || '',placeholder:'Meat',maxLength:40});
+  const choices = el('input',{type:'text',value:o?.choices.join(', ') || '',placeholder:'Beef, Chicken'});
+  const remove = el('button',{type:'button',className:'btn danger',textContent:'Remove'});
+  const row = el('div',{className:'opt'}, el('label',{className:'field'}, 'What she picks', name), el('label',{className:'field'}, 'Choices, separated by commas', choices), el('div',{className:'row'}, remove));
+  remove.onclick = () => row.remove();
+  $('#opts').append(row);
+}
+$('#addOpt').onclick = () => addOptRow();
+const readOpts = () => [...document.querySelectorAll('.opt')].map(row => {
+  const [name, choices] = row.querySelectorAll('input');
+  return {name:name.value.trim(), choices:[...new Set(choices.value.split(',').map(c => c.trim()).filter(Boolean))]};
+}).filter(o => o.name || o.choices.length);
 function openEdit(d){
   editing = d;
   $('#editTitle').textContent = d ? 'Edit dish' : 'New dish';
   $('#fName').value = d?.name || ''; $('#fBlurb').value = d?.blurb || '';
   $('#fCat').value = d?.category || ''; $('#fRecipe').value = d?.recipe || '';
   $('#fPhoto').value = ''; $('#editStatus').textContent = '';
-  photo = d?.photo || ''; showPreview();
+  photos = [...(d?.photos || [])]; showThumbs();
+  $('#opts').textContent = ''; (d?.options || []).forEach(addOptRow);
   $('#del').hidden = !d;
   $('#cats').textContent = '';
   [...new Set(dishes.map(x => x.category).filter(Boolean))].forEach(c => $('#cats').append(el('option',{value:c})));
   $('#editDlg').showModal();
   $('#editDlg').scrollTop = 0;
 }
-async function shrink(file){
-  const img = await createImageBitmap(file, {imageOrientation:'from-image'});
+function toJpeg(img){
   const k = Math.min(1, 1000 / Math.max(img.width, img.height));
   const c = el('canvas',{width:Math.round(img.width*k), height:Math.round(img.height*k)});
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', .8);
+  return c.toDataURL('image/jpeg', .85);
 }
 $('#fPhoto').onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try { photo = await shrink(f); $('#editStatus').textContent = ''; showPreview(); }
-  catch(err) { $('#editStatus').textContent = "This picture format won't open here. Try a JPEG or PNG."; }
+  let failed = 0;
+  for(const f of [...e.target.files]){
+    try { photos.push(toJpeg(await createImageBitmap(f, {imageOrientation:'from-image'}))); } catch(err) { failed++; }
+  }
+  e.target.value = '';
+  $('#editStatus').textContent = failed ? `${failed} picture(s) wouldn't open. Try JPEG or PNG.` : '';
+  showThumbs();
 };
-$('#noPhoto').onclick = () => { photo = ''; $('#fPhoto').value = ''; showPreview(); };
+
+/* ---------- picture editor ---------- */
+let crop = null;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// Works out the visible rectangle and draws it; the canvas is exactly what gets saved.
+function drawCrop(){
+  const {img, turn, shape} = crop, c = $('#crop');
+  const W = turn % 2 ? img.height : img.width, H = turn % 2 ? img.width : img.height;
+  const ratio = shape || W / H;
+  const bw = Math.min(W, H * ratio), bh = bw / ratio, k = Math.min(1, 1000 / Math.max(bw, bh));
+  const w = bw / crop.zoom, h = bh / crop.zoom;
+  crop.x = clamp(crop.x ?? W/2, w/2, W - w/2); crop.y = clamp(crop.y ?? H/2, h/2, H - h/2);
+  crop.w = w;
+  c.width = Math.round(bw*k); c.height = Math.round(bh*k);
+  const g = c.getContext('2d');
+  g.filter = `brightness(${crop.bright}%)`;
+  g.scale(c.width / w, c.height / h);
+  g.translate(w/2 - crop.x + W/2, h/2 - crop.y + H/2);
+  g.rotate(turn * Math.PI/2);
+  g.drawImage(img, -img.width/2, -img.height/2);
+  document.querySelectorAll('[data-shape]').forEach(b => { const on = Number(b.dataset.shape) === shape; b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on); });
+}
+function openCrop(i){
+  const img = new Image();
+  img.onload = () => {
+    crop = {img, i, turn:0, shape:0, zoom:1, bright:100};
+    $('#zoom').value = 1; $('#bright').value = 100;
+    $('#cropDlg').showModal(); drawCrop();
+  };
+  img.onerror = () => $('#editStatus').textContent = "That picture isn't ready yet. Try again in a minute.";
+  img.src = src(photos[i]);
+}
+document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { crop.shape = Number(b.dataset.shape); drawCrop(); });
+$('#rotate').onclick = () => { crop.turn = (crop.turn + 1) % 4; crop.x = crop.y = undefined; drawCrop(); };
+$('#zoom').oninput = e => { crop.zoom = Number(e.target.value); drawCrop(); };
+$('#bright').oninput = e => { crop.bright = Number(e.target.value); drawCrop(); };
+$('#crop').onpointerdown = e => { e.target.setPointerCapture(e.pointerId); crop.from = [e.clientX, e.clientY]; };
+$('#crop').onpointermove = e => {
+  if(!crop?.from) return;
+  const scale = crop.w / $('#crop').clientWidth;
+  crop.x -= (e.clientX - crop.from[0]) * scale; crop.y -= (e.clientY - crop.from[1]) * scale;
+  crop.from = [e.clientX, e.clientY]; drawCrop();
+};
+$('#crop').onpointerup = $('#crop').onpointercancel = () => crop.from = null;
+$('#cropSave').onclick = () => { photos[crop.i] = $('#crop').toDataURL('image/jpeg', .85); $('#cropDlg').close(); showThumbs(); };
 $('#addDish').onclick = () => openEdit(null);
 $('#editForm').onsubmit = e => {
   e.preventDefault();
   const name = $('#fName').value.trim();
   if(!name){ $('#editStatus').textContent = 'Give the dish a name.'; return; }
+  const options = readOpts();
+  if(options.some(o => !o.name || o.choices.length < 2)){ $('#editStatus').textContent = 'Each choice needs a name and at least two options, separated by commas.'; return; }
+  if(new Set(options.map(o => o.name)).size < options.length){ $('#editStatus').textContent = 'Give each choice a different name.'; return; }
   const d = editing || {id:'d' + Date.now().toString(36)};
-  Object.assign(d, {name, blurb:$('#fBlurb').value.trim(), category:$('#fCat').value.trim(), photo, recipe:$('#fRecipe').value.trim()});
+  Object.assign(d, {name, blurb:$('#fBlurb').value.trim(), category:$('#fCat').value.trim(), photos, options, recipe:$('#fRecipe').value.trim()});
   if(!editing) dishes.push(d);
   $('#editDlg').close(); saveDraft();
 };
@@ -491,13 +661,17 @@ async function publish(){
     if(now.text !== base && !await ask('The published menu has changed since you started editing. Publishing will replace it with what is on this phone.', 'Replace it')){ say('Not published.'); return; }
     const out = dishes.map(d => ({...d})), tree = [], file = (path, more) => tree.push({path, mode:'100644', type:'blob', ...more});
     for(const d of out){
-      if(!d.photo.startsWith('data:')) continue;
-      const blob = await api('/git/blobs','POST',{content:d.photo.split(',')[1], encoding:'base64'});
-      const path = `images/${d.id}-${Date.now()}.jpg`;
-      file(path, {sha:blob.sha}); shots[path] = d.photo; d.photo = path;
+      d.photos = [...d.photos];
+      for(const [n, data] of d.photos.entries()){
+        if(!data.startsWith('data:')) continue;
+        const blob = await api('/git/blobs','POST',{content:data.split(',')[1], encoding:'base64'});
+        const path = `images/${d.id}-${Date.now()}-${n}.jpg`;
+        file(path, {sha:blob.sha}); shots[path] = data; d.photos[n] = path;
+      }
     }
-    const kept = new Set(out.map(d => d.photo));
-    for(const d of JSON.parse(now.text).dishes) if(d.photo?.startsWith('images/') && !kept.has(d.photo)) file(d.photo, {sha:null});
+    const kept = new Set(out.flatMap(d => d.photos));
+    for(const path of new Set(upgrade(JSON.parse(now.text).dishes).flatMap(d => d.photos)))
+      if(path.startsWith('images/') && !kept.has(path)) file(path, {sha:null});
     const text = JSON.stringify({dishes:out}, null, 1) + '\n';
     file('menu.json', {content:text});
     const parent = await api('/git/commits/' + now.head);
@@ -517,7 +691,7 @@ async function publish(){
 function theme(name){
   document.documentElement.dataset.theme = name;
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === name));
-  $('meta[name="theme-color"]').content = {blue:'#f6f8fb', porcelain:'#eef1ee', supper:'#241019'}[name];
+  $('meta[name="theme-color"]').content = {blue:'#1b4fd1', forest:'#10251a', porcelain:'#eef1ee', supper:'#241019'}[name];
 }
 document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { theme(b.dataset.set); store.set('chef-look', b.dataset.set); });
 document.querySelectorAll('.close').forEach(b => { b.innerHTML = ICONS.x; b.onclick = () => b.closest('dialog').close(); });
@@ -541,7 +715,7 @@ async function load(){
   theme(document.documentElement.dataset.theme);
   try {
     const draft = JSON.parse(store.get('chef-draft') || 'null');
-    if(draft){ ({dishes, base} = draft); dirty = true; }
+    if(draft){ dishes = upgrade(draft.dishes); base = draft.base; dirty = true; }
     else {
       if(token) base = await remote().then(r => r.text, () => '');
       if(!base){
@@ -549,7 +723,7 @@ async function load(){
         if(!r.ok) throw new Error();
         base = await r.text();
       }
-      dishes = JSON.parse(base).dishes;
+      dishes = upgrade(JSON.parse(base).dishes);
     }
     $('#gear').disabled = false;
     render(); renderOrders(); takeOrderLink();
