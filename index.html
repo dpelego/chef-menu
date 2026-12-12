@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="porcelain">
+<html lang="en" data-theme="blue">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef1ee">
+<meta name="theme-color" content="#f6f8fb">
 <title>Chef Dymas</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;700&display=swap">
-<script>try{var t=localStorage.getItem('chef-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;700&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500&display=swap">
+<script>try{var t=localStorage.getItem('chef-look');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root,[data-theme="porcelain"]{--bg:#eef1ee;--surface:#fff;--ink:#16201b;--muted:#5c6861;--line:#d9e0da;--accent:#1f5c46;--on:#fff;--display:"Fraunces",Georgia,serif;--weight:450;--size:1.16rem;--radius:18px;color-scheme:light}
+[data-theme="blue"]{--bg:#f6f8fb;--surface:#fff;--ink:#17202e;--muted:#5a667a;--line:#dfe5ee;--accent:#2460d8;--on:#fff;--display:"Source Serif 4",Georgia,serif;--weight:500;--size:1.13rem;--radius:14px;color-scheme:light}
+[data-theme="porcelain"]{--bg:#eef1ee;--surface:#fff;--ink:#16201b;--muted:#5c6861;--line:#d9e0da;--accent:#1f5c46;--on:#fff;--display:"Fraunces",Georgia,serif;--weight:450;--size:1.16rem;--radius:18px;color-scheme:light}
 [data-theme="supper"]{--bg:#241019;--surface:#321826;--ink:#f5eadb;--muted:#c0a7b1;--line:#4d2b3c;--accent:#dcae54;--on:#241019;--display:"Cormorant Garamond",Georgia,serif;--weight:700;--size:1.4rem;--radius:6px;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -92,6 +93,10 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 #recipeBody table{width:100%;border-collapse:collapse;font-size:.9rem}
 #recipeBody td,#recipeBody th{text-align:left;border-bottom:1px solid var(--line);padding:6px 4px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[data-theme="blue"] body{font-family:"Inter",system-ui,sans-serif}
+[data-theme="blue"] #list{border:1px solid var(--line)}
+[data-theme="blue"] .btn{border-radius:10px;font-weight:600}
+.themes{grid-template-columns:repeat(3,1fr)!important}
 </style>
 </head>
 <body>
@@ -147,6 +152,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
     <ul class="list" id="orders"></ul>
     <h3>Theme</h3>
     <div class="themes">
+      <button data-set="blue"><span class="swatch"><i style="background:#f6f8fb"></i><i style="background:#fff"></i><i style="background:#2460d8"></i></span>Blue</button>
       <button data-set="porcelain"><span class="swatch"><i style="background:#eef1ee"></i><i style="background:#fff"></i><i style="background:#1f5c46"></i></span>Porcelain</button>
       <button data-set="supper"><span class="swatch"><i style="background:#241019"></i><i style="background:#321826"></i><i style="background:#dcae54"></i></span>Supper club</button>
     </div>
@@ -224,6 +230,7 @@ function render(){
   $('#banner').hidden = !dirty;
   $('#discard').hidden = !dirty;
   $('#publish').disabled = !dirty || busy;
+  $('#publish').textContent = dirty ? 'Publish' : 'Nothing to publish';
   $('#addDish').disabled = busy;
   const m = $('#manage'); m.textContent = '';
   for(const d of dishes){
@@ -508,14 +515,22 @@ async function publish(){
 
 /* ---------- settings & start ---------- */
 function theme(name){
-  document.documentElement.dataset.theme = name; store.set('chef-theme', name);
+  document.documentElement.dataset.theme = name;
   document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === name));
-  $('meta[name="theme-color"]').content = name === 'supper' ? '#241019' : '#eef1ee';
+  $('meta[name="theme-color"]').content = {blue:'#f6f8fb', porcelain:'#eef1ee', supper:'#241019'}[name];
 }
-document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => theme(b.dataset.set));
+document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { theme(b.dataset.set); store.set('chef-look', b.dataset.set); });
 document.querySelectorAll('.close').forEach(b => { b.innerHTML = ICONS.x; b.onclick = () => b.closest('dialog').close(); });
 $('#gear').onclick = () => { $('#token').value = token; $('#settingsDlg').showModal(); };
-$('#token').onchange = e => { token = e.target.value.trim(); store.set('chef-token', token); };
+$('#token').onchange = async e => {
+  token = e.target.value.trim(); store.set('chef-token', token);
+  const say = t => $('#pubStatus').textContent = t;
+  if(!token) return say('');
+  say('Checking the token…');
+  // An empty, unused blob proves write access without changing the menu.
+  try { await api('/git/blobs','POST',{content:'', encoding:'utf-8'}); say('Token works. Publish turns on after you change a dish.'); }
+  catch(err) { say(err.status ? "This token can't write to chef-menu. Check its repository and Contents permission." : "Couldn't reach GitHub to check the token."); }
+};
 $('#publish').onclick = $('#bannerPublish').onclick = () => { $('#token').value = token; publish(); };
 $('#discard').onclick = async () => {
   if(!await ask('Discard the changes on this phone and load the published menu?', 'Discard changes')) return;
