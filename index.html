@@ -439,19 +439,24 @@ $('#chefForm').onsubmit = e => {
 };
 $('#chefRemove').onclick = () => { chef = null; saveChef(); $('#chefDlg').close(); render(); };
 
-function chefRow(c){
+function chefRow(c, after){
   const name = el('input',{type:'text',value:c?.name || '',maxLength:40,placeholder:'Chicken'});
   const cat = el('input',{type:'text',value:c?.category || '',maxLength:40});
   cat.setAttribute('list','chefCats');
+  const copy = el('button',{type:'button',className:'btn',textContent:'Duplicate'});
   const remove = el('button',{type:'button',className:'btn danger',textContent:'Remove'});
-  const row = el('div',{className:'opt'}, el('label',{className:'field'}, 'Option', name), el('label',{className:'field'}, 'Category (optional)', cat), el('div',{className:'row'}, remove));
+  const row = el('div',{className:'opt'}, el('label',{className:'field'}, 'Option', name), el('label',{className:'field'}, 'Category (optional)', cat), el('div',{className:'row'}, copy, remove));
+  copy.onclick = () => {
+    const next = chefRow({name:name.value, category:cat.value}, row);
+    next.focus(); next.setSelectionRange(next.value.length, next.value.length);
+  };
   remove.onclick = () => row.remove();
-  $('#chefRows').append(row);
+  after ? after.after(row) : $('#chefRows').append(row);
   return name;
 }
 $('#editChef').onclick = () => {
   $('#chefRows').textContent = ''; $('#chefStatus').textContent = '';
-  chefChoices.forEach(chefRow);
+  chefChoices.forEach(c => chefRow(c));
   $('#chefCats').textContent = '';
   [...new Set(chefChoices.map(c => c.category).filter(Boolean))].forEach(c => $('#chefCats').append(el('option',{value:c})));
   $('#chefEditDlg').showModal();
@@ -463,7 +468,7 @@ $('#chefEditForm').onsubmit = e => {
     const [name, category] = [...row.querySelectorAll('input')].map(i => i.value.trim());
     return {name, category};
   }).filter(c => c.name);
-  if(new Set(next.map(c => c.name.toLowerCase())).size < next.length){ $('#chefStatus').textContent = 'Two options have the same name.'; return; }
+  if(new Set(next.map(c => c.name.toLowerCase())).size < next.length){ $('#chefStatus').textContent = 'Two options have the same name. Change one before saving.'; return; }
   chefChoices = next; $('#chefEditDlg').close(); saveDraft();
 };
 
