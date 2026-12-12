@@ -71,6 +71,13 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
 .swatch i{flex:1}
 #manage{list-style:none;margin:0;padding:0}
 #manage li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+.list{list-style:none;margin:0;padding:0}
+.list>li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.list>li>button:first-child{flex:1;text-align:left;min-height:44px}
+.list small{display:block;color:var(--muted);font-size:.82rem}
+.shop label{display:flex;gap:12px;align-items:flex-start;flex:1;padding:3px 0}
+.shop input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--accent)}
+.shop input:checked+span{text-decoration:line-through;color:var(--muted)}
 #preview{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-top:8px}
 
 #recipeBody>img{width:100%;max-height:280px;object-fit:cover;border-radius:12px}
@@ -113,9 +120,31 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
   <div class="body" id="recipeBody"></div>
 </dialog>
 
+<dialog id="savedDlg">
+  <div class="head"><h2 id="savedTitle"></h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <ul class="list" id="savedItems"></ul>
+    <p class="hint" id="savedNote"></p>
+    <div class="row"><button class="btn primary" id="shop">Shopping list</button><button class="btn danger" id="delOrder">Delete order</button></div>
+  </div>
+</dialog>
+
+<dialog id="shopDlg">
+  <div class="head"><h2>Shopping list</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <p class="hint">Quantities are for one full batch of each recipe.</p>
+    <ul class="list shop" id="shopList"></ul>
+    <p class="hint" id="shopMissing"></p>
+    <div class="row"><button class="btn primary" id="copyShop">Copy list</button></div>
+    <p class="status" id="shopStatus" role="status"></p>
+  </div>
+</dialog>
+
 <dialog id="settingsDlg">
   <div class="head"><h2>Settings</h2><button class="icon close" aria-label="Close"></button></div>
   <div class="body">
+    <h3 style="margin-top:4px">Orders</h3>
+    <ul class="list" id="orders"></ul>
     <h3>Theme</h3>
     <div class="themes">
       <button data-set="porcelain"><span class="swatch"><i style="background:#eef1ee"></i><i style="background:#fff"></i><i style="background:#1f5c46"></i></span>Porcelain</button>
@@ -142,7 +171,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;pa
     <img id="preview" alt="" hidden>
     <div class="row" style="margin-top:6px"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="fPhoto" accept="image/*" hidden></label><button type="button" class="btn" id="noPhoto">Remove picture</button></div>
     <label class="field">Recipe <small>(optional, Markdown)</small><textarea class="md" id="fRecipe"></textarea></label>
-    <p class="hint">## Heading · - item · - [ ] checkbox · 1. step · **bold** · &gt; note</p>
+    <p class="hint">## Heading · - item · - [ ] checkbox · 1. step · **bold** · &gt; note. Checkbox lines go on the shopping list.</p>
     <p class="status" id="editStatus" role="status"></p>
     <div class="row"><button class="btn primary">Save dish</button><button type="button" class="btn danger" id="del">Delete dish</button></div>
   </form>
@@ -206,9 +235,11 @@ function render(){
 const savePicks = () => store.set('chef-picks', JSON.stringify([...picks]));
 
 /* ---------- order ---------- */
+let stamp = 0;
 function orderText(){
   const note = $('#note').value.trim();
-  return "I'd love:\n" + dishes.filter(d => picks.has(d.id)).map(d => '• ' + d.name).join('\n') + (note ? '\nNote: ' + note : '');
+  return "I'd love:\n" + dishes.filter(d => picks.has(d.id)).map(d => '• ' + d.name).join('\n') + (note ? '\nNote: ' + note : '')
+    + '\n\nSave this order: ' + location.origin + location.pathname + '#' + new URLSearchParams({order:dishes.filter(d => picks.has(d.id)).map(d => d.id).join('.'), t:stamp, note});
 }
 function updateOrder(){
   const t = orderText();
@@ -216,13 +247,121 @@ function updateOrder(){
   $('#sms').href = 'sms:?&body=' + encodeURIComponent(t);
   $('#orderStatus').textContent = '';
 }
-$('#review').onclick = () => { updateOrder(); $('#orderDlg').showModal(); };
+$('#review').onclick = () => { stamp = Date.now(); updateOrder(); $('#orderDlg').showModal(); };
 $('#note').oninput = updateOrder;
 $('#copy').onclick = async () => {
   try { await navigator.clipboard.writeText(orderText()); $('#orderStatus').textContent = 'Copied. Paste it into a message to him.'; }
   catch(e) { $('#orderStatus').textContent = "Couldn't copy. Press and hold the order to select it."; }
 };
 $('#clear').onclick = () => { picks.clear(); $('#note').value = ''; savePicks(); $('#orderDlg').close(); render(); };
+
+/* ---------- saved orders (kept on this phone) ---------- */
+let orders = [], current = null;
+try { orders = JSON.parse(store.get('chef-orders') || '[]'); } catch(e) {}
+const saveOrders = () => store.set('chef-orders', JSON.stringify(orders));
+const when = t => new Date(t).toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+const dishName = i => dishes.find(d => d.id === i.id)?.name || i.name;
+
+function renderOrders(){
+  const list = $('#orders'); list.textContent = '';
+  if(!orders.length) list.append(el('li',{},el('small',{textContent:'No orders yet. Tap the link in her text to save one here.'})));
+  for(const o of orders){
+    const b = el('button',{}, el('span',{textContent:o.items.map(dishName).join(', ')}), el('small',{textContent:when(o.at)}));
+    b.onclick = () => openSaved(o);
+    list.append(el('li',{},b));
+  }
+}
+function openSaved(o){
+  current = o;
+  $('#savedTitle').textContent = when(o.at);
+  $('#savedNote').textContent = o.note ? 'Note: ' + o.note : '';
+  const list = $('#savedItems'); list.textContent = '';
+  for(const i of o.items){
+    const d = dishes.find(x => x.id === i.id);
+    const b = d?.recipe && el('button',{className:'btn',textContent:'Recipe'});
+    if(b) b.onclick = () => openRecipe(d);
+    list.append(el('li',{}, el('span',{textContent:dishName(i)}), b || el('small',{textContent:'No recipe'})));
+  }
+  $('#savedDlg').showModal();
+}
+function takeOrderLink(){
+  const q = new URLSearchParams(location.hash.slice(1));
+  if(!q.get('order')) return;
+  history.replaceState(null, '', location.pathname);
+  const at = Number(q.get('t')) || Date.now();
+  const items = q.get('order').split('.').map(id => dishes.find(d => d.id === id)).filter(Boolean).map(d => ({id:d.id, name:d.name}));
+  if(!items.length) return;
+  const id = at + ':' + items.map(i => i.id).join('.');
+  let o = orders.find(x => x.id === id);
+  if(!o){ o = {id, at, items, note:q.get('note') || '', ticks:[]}; orders.unshift(o); orders.sort((a,b) => b.at - a.at); saveOrders(); renderOrders(); }
+  openSaved(o);
+}
+$('#delOrder').onclick = async () => {
+  if(!await ask('Delete this order?', 'Delete order')) return;
+  orders = orders.filter(o => o !== current); saveOrders(); renderOrders(); $('#savedDlg').close();
+};
+
+/* ---------- shopping list ---------- */
+const FRACTIONS = {'¼':.25,'½':.5,'¾':.75,'⅓':1/3,'⅔':2/3};
+const UNITS = 'lb|oz|cup|tbsp|tsp|can|box|bag|block|roll|clove|pack|rib|link';
+// Splits "1 cup (4 oz) pepper jack, shredded" into a number, unit and name so that matching lines can be added up.
+function parse(line){
+  const m = line.match(/^(\d+(?![\d\/.–-])\s?[¼½¾⅓⅔]?|[¼½¾⅓⅔])\s+(.*)$/);
+  if(!m) return null;
+  const n = [...m[1].replace(/\s/g,'').matchAll(/\d+|[¼½¾⅓⅔]/g)].reduce((a,[x]) => a + (FRACTIONS[x] ?? Number(x)), 0);
+  let rest = m[2].replace(/\([^)]*\)/g,'').split(',')[0].replace(/\s+/g,' ').trim(), unit = '';
+  const u = rest.match(new RegExp('^(' + UNITS + ')(?:e?s)?\\b\\s*','i'));
+  if(u){ unit = u[1].toLowerCase(); rest = rest.slice(u[0].length); }
+  return rest ? {n, unit, name:rest} : null;
+}
+function amount(n){
+  const whole = Math.floor(n + .01), part = n - whole;
+  const f = Object.entries(FRACTIONS).find(([,v]) => Math.abs(v - part) < .02);
+  return f ? (whole || '') + f[0] : String(Math.round(n * 100) / 100);
+}
+function shopping(o){
+  const groups = new Map(), missing = [];
+  for(const i of o.items){
+    const d = dishes.find(x => x.id === i.id);
+    const lines = [...(d?.recipe || '').matchAll(/^\s*[-*]\s+\[[ xX]\]\s+(.+)$/gm)].map(m => m[1].replace(/\*\*/g,'').trim());
+    if(!lines.length){ missing.push(dishName(i)); continue; }
+    for(const line of lines){
+      const p = parse(line);
+      const key = p ? p.unit + '|' + p.name.toLowerCase().replace(/(?<!s)s$/,'') : line.toLowerCase();
+      const g = groups.get(key) || {p, lines:[], n:0, dishes:new Set(), optional:false};
+      g.lines.push(line); g.n += p?.n || 0; g.dishes.add(d.name); g.optional ||= /optional/i.test(line);
+      groups.set(key, g);
+    }
+  }
+  const items = [...groups].map(([key, g]) => {
+    let text = g.lines[0];
+    if(g.p && g.lines.length > 1){
+      const unit = g.p.unit && (g.n > 1 && !/^(lb|oz|tbsp|tsp)$/.test(g.p.unit) ? g.p.unit + (g.p.unit === 'box' ? 'es' : 's') : g.p.unit);
+      const name = !g.p.unit && g.n > 1 && !/s$/i.test(g.p.name) ? g.p.name + 's' : g.p.name;
+      text = [amount(g.n), unit, name].filter(Boolean).join(' ') + (g.optional ? ' (includes optional)' : '');
+    }
+    return {key, text, from:[...g.dishes].join(', '), name:(g.p?.name || g.lines[0]).toLowerCase()};
+  }).sort((a,b) => a.name.localeCompare(b.name));
+  return {items, missing};
+}
+$('#shop').onclick = () => {
+  const o = current, {items, missing} = shopping(o), list = $('#shopList');
+  list.textContent = '';
+  for(const it of items){
+    const box = el('input',{type:'checkbox',checked:o.ticks.includes(it.key)});
+    box.onchange = () => { o.ticks = o.ticks.filter(k => k !== it.key).concat(box.checked ? it.key : []); saveOrders(); };
+    list.append(el('li',{}, el('label',{}, box, el('span',{}, el('span',{textContent:it.text}), el('small',{textContent:it.from})))));
+  }
+  $('#shopMissing').textContent = missing.length ? 'No ingredients listed for: ' + missing.join(', ') : '';
+  $('#shopStatus').textContent = '';
+  $('#shopDlg').showModal();
+  $('#shopDlg').scrollTop = 0;
+};
+$('#copyShop').onclick = async () => {
+  const text = shopping(current).items.filter(it => !current.ticks.includes(it.key)).map(it => '• ' + it.text).join('\n');
+  try { await navigator.clipboard.writeText(text); $('#shopStatus').textContent = 'Copied the unticked items.'; }
+  catch(e) { $('#shopStatus').textContent = "Couldn't copy the list."; }
+};
 
 /* ---------- recipe (small, escape-first Markdown) ---------- */
 function markdown(text){
@@ -398,7 +537,8 @@ async function load(){
       dishes = JSON.parse(base).dishes;
     }
     $('#gear').disabled = false;
-    render();
+    render(); renderOrders(); takeOrderLink();
+    onhashchange = takeOrderLink;
   } catch(e) {
     $('#list').innerHTML = '<li class="empty">The menu didn’t load. Check your connection and refresh.</li>';
   }
