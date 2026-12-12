@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chef's Menu</title>
+<meta name="claude:search" content="A personal home restaurant menu. Pick dishes and a day, add a note, then copy or text the order to the cook. Styled like a bistro menu card.">
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#23201c;--mute:#746b5e;--line:#ddd2bf;--acc:#9c2f3f;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#171412;--card:#211d1a;--ink:#f1eadd;--mute:#a99e8d;--line:#3a332c;--acc:#e0707e;--on:#1c1210}}
+:root[data-theme="light"]{--bg:#f6f1e7;--card:#fffdf8;--ink:#23201c;--mute:#746b5e;--line:#ddd2bf;--acc:#9c2f3f;--on:#fff}
+:root[data-theme="dark"]{--bg:#171412;--card:#211d1a;--ink:#f1eadd;--mute:#a99e8d;--line:#3a332c;--acc:#e0707e;--on:#1c1210}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,"Times New Roman",serif;padding:0 18px 120px}
+main,header{max-width:560px;margin:0 auto}
+button,input,textarea,a.btn{font:inherit;color:inherit}
+button,a.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 16px;text-decoration:none;display:inline-block}
+.primary{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--on)!important}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{text-align:center;padding:34px 0 8px}
+h1{font-size:38px;font-weight:400;font-style:italic;margin:0;color:var(--acc)}
+header p{margin:6px 0;color:var(--mute)}
+.sample{font-size:13px;border:1px dashed var(--line);border-radius:8px;padding:4px 10px;display:inline-block}
+h2{font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-align:center;margin:30px 0 8px;color:var(--mute);font-weight:400}
+.dish{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 4px}
+.dish span{flex:1}
+.dish b{display:block;font-size:19px;font-weight:400}
+.dish small{color:var(--mute);font-style:italic;font-size:14px}
+.dish i{font-style:normal;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;flex:none}
+.dish[aria-pressed="true"] i{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.dish[aria-pressed="true"] b{color:var(--acc)}
+</style>
+<header>
+  <h1>Chef Dymas</h1>
+  <p>Open for one very important guest. What are you craving?</p>
+  <p class="sample">Sample dishes, to be swapped for the real menu</p>
+</header>
+<main id="menu">
+  <h2>Breakfast</h2>
+  <button class="dish" aria-pressed="false"><span><b>French toast</b><small>Cinnamon, berries, maple syrup</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Veggie omelette</b><small>Peppers, onion, cheese</small></span><i>+</i></button>
+  <h2>Mains</h2>
+  <button class="dish" aria-pressed="false"><span><b>Steak and garlic butter</b><small>Seared, rested, sliced</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Creamy tomato pasta</b><small>Basil and parmesan</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Lemon herb salmon</b><small>Pan-roasted</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Taco night</b><small>Build your own</small></span><i>+</i></button>
+  <h2>Sides</h2>
+  <button class="dish" aria-pressed="false"><span><b>Crispy potatoes</b><small>Rosemary and sea salt</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Green salad</b><small>House vinaigrette</small></span><i>+</i></button>
+  <h2>Dessert</h2>
+  <button class="dish" aria-pressed="false"><span><b>Chocolate mousse</b><small>Worth the wait</small></span><i>+</i></button>
+  <button class="dish" aria-pressed="false"><span><b>Chef's surprise</b><small>You trust him, right?</small></span><i>+</i></button>
+</main>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+#bar button{display:block;width:100%;max-width:560px;margin:0 auto}
+#bar button:disabled{opacity:.55;cursor:default}
+dialog{width:min(92vw,460px);border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 12px;font-weight:400;font-style:italic;font-size:24px}
+.days{display:flex;flex-wrap:wrap;gap:8px}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:12px;user-select:all}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+#status{color:var(--mute);font-size:14px;min-height:20px;margin:8px 0 0}
+</style>
+<div id="bar"><button id="review" class="primary" disabled>Tap a dish to start</button></div>
+<dialog id="sheet">
+  <h3>Your order</h3>
+  <div class="days">
+    <button aria-pressed="true">Tonight</button><button aria-pressed="false">Tomorrow</button><button aria-pressed="false">This weekend</button>
+  </div>
+  <textarea id="note" rows="2" placeholder="Note for the chef (optional)" aria-label="Note for the chef"></textarea>
+  <pre id="order"></pre>
+  <div class="actions">
+    <a class="btn primary" id="sms" href="#">Text it to him</a>
+    <button id="copy">Copy order</button>
+    <button id="close">Back</button>
+  </div>
+  <p id="status" role="status"></p>
+</dialog>
+<script>
+// Put your number here (e.g. "+12065550123") so the text is pre-addressed.
+const CHEF_PHONE = "";
+const $ = s => document.querySelector(s);
+const dishes = [...document.querySelectorAll(".dish")];
+const days = [...document.querySelectorAll(".days button")];
+const name = d => d.querySelector("b").textContent;
+const picked = () => dishes.filter(d => d.getAttribute("aria-pressed") === "true");
+
+function set(d, on){ d.setAttribute("aria-pressed", on); d.querySelector("i").textContent = on ? "✓" : "+"; }
+function update(){
+  const n = picked().length;
+  $("#review").disabled = !n;
+  $("#review").textContent = n ? "Review order (" + n + ")" : "Tap a dish to start";
+  const day = days.find(b => b.getAttribute("aria-pressed") === "true").textContent;
+  const note = $("#note").value.trim();
+  const text = "Order for " + day.toLowerCase() + ":\n" + picked().map(d => "• " + name(d)).join("\n") + (note ? "\nNote: " + note : "");
+  $("#order").textContent = text;
+  $("#sms").href = "sms:" + CHEF_PHONE + "?&body=" + encodeURIComponent(text);
+  $("#status").textContent = "";
+  try { localStorage.setItem("menu-picks", JSON.stringify(picked().map(name))); } catch(e){}
+}
+dishes.forEach(d => d.onclick = () => { set(d, d.getAttribute("aria-pressed") !== "true"); update(); });
+days.forEach(b => b.onclick = () => { days.forEach(x => x.setAttribute("aria-pressed", x === b)); update(); });
+$("#note").oninput = update;
+$("#review").onclick = () => $("#sheet").showModal();
+$("#close").onclick = () => $("#sheet").close();
+$("#copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("#order").textContent); $("#status").textContent = "Copied. Paste it into a text to the chef."; }
+  catch(e){ $("#status").textContent = "Couldn't copy. Press and hold the order above to copy it."; }
+};
+try { const saved = JSON.parse(localStorage.getItem("menu-picks") || "[]"); dishes.forEach(d => set(d, saved.includes(name(d)))); } catch(e){}
+update();
+</script>
+</body>
+</html>
