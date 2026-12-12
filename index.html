@@ -42,7 +42,13 @@ header p{margin:4px 0 0;color:var(--head-muted,var(--muted))}
 .thumb img{display:block;width:68px;height:68px;object-fit:cover;border-radius:calc(var(--radius) - 4px)}
 .name{display:block;font-size:var(--size)}
 .blurb{display:block;color:var(--muted);font-size:.85rem;line-height:1.4;margin-top:2px}
-.rec{color:var(--muted);opacity:.7;width:36px}
+.side{display:flex;flex-direction:column;flex:none}
+.side .icon{width:36px;height:34px;color:var(--muted);opacity:.7}
+.side .fav[aria-pressed="true"]{color:var(--accent);opacity:1}
+.side .fav[aria-pressed="true"] svg{fill:currentColor}
+#chefCard{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1.5px dashed var(--accent);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+#chefCard .add{display:grid}
+#chefCard.selected{border-style:solid}
 .add{border:1.5px solid var(--line);width:38px;height:38px;color:var(--accent)}
 .selected .add{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .selected .name{color:var(--accent)}
@@ -125,6 +131,7 @@ input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height
 </div></header>
 <main class="wrap">
   <div id="banner" hidden><span>Changes are only on this phone.</span><button class="btn primary" id="bannerPublish">Publish</button></div>
+  <button id="chefCard" hidden></button>
   <ul id="list"><li class="empty">Loading the menu…</li></ul>
 </main>
 <div id="bar" hidden><button class="btn primary" id="review"></button></div>
@@ -169,6 +176,8 @@ input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height
   <div class="body">
     <h3 style="margin-top:4px">Orders</h3>
     <ul class="list" id="orders"></ul>
+    <h3>Chef's choice</h3>
+    <div class="row" style="margin-top:0"><button class="btn" id="editChef">Edit options</button></div>
     <h3>Theme</h3>
     <div class="themes">
       <button data-set="blue"><span class="swatch"><i style="background:#1b4fd1"></i><i style="background:#dbe8ff"></i><i style="background:#fff"></i></span>Blue</button>
@@ -234,6 +243,29 @@ input[type=range]{display:block;width:100%;accent-color:var(--accent);min-height
   </div>
 </dialog>
 
+<dialog id="chefDlg">
+  <div class="head"><h2>Chef's choice</h2><button class="icon close" aria-label="Close"></button></div>
+  <form class="body" id="chefForm">
+    <p class="hint">Pick as many as you like and he'll do the rest.</p>
+    <div id="chefGroups"></div>
+    <div class="row"><button type="button" class="btn" id="chefMore">Something else…</button></div>
+    <label class="field" id="chefOwnField" hidden>What are you in the mood for?<textarea id="chefOwn" rows="3" maxlength="300"></textarea></label>
+    <div class="row" style="margin-top:20px"><button class="btn primary" id="chefAdd">Add to order</button><button type="button" class="btn" id="chefRemove">Remove from order</button></div>
+  </form>
+</dialog>
+
+<dialog id="chefEditDlg">
+  <div class="head"><h2>Chef's choice options</h2><button class="icon close" aria-label="Close"></button></div>
+  <form class="body" id="chefEditForm">
+    <p class="hint">Options with the same category are grouped under it. Leave the category empty to show an option on its own.</p>
+    <div id="chefRows"></div>
+    <datalist id="chefCats"></datalist>
+    <div class="row"><button type="button" class="btn" id="chefAddRow">Add option</button></div>
+    <p class="status" id="chefStatus" role="status"></p>
+    <div class="row"><button class="btn primary">Save options</button></div>
+  </form>
+</dialog>
+
 <dialog id="pickDlg">
   <div class="head"><h2 id="pickTitle"></h2><button class="icon close" aria-label="Close"></button></div>
   <form class="body" id="pickForm">
@@ -268,6 +300,7 @@ const ICONS = {
   plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
   book:'<svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zm0 0v13"/></svg>',
+  heart:'<svg viewBox="0 0 24 24"><path d="M12 20s-8-4.7-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500c0 5.800-8 10.500-8 10.500z"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>'
 };
 let dishes = [], base = '', dirty = false, busy = false, editing = null, photos = [];
@@ -280,6 +313,17 @@ const shots = {}; // just-published pictures, until GitHub Pages serves them
 const src = p => shots[p] || (/^(data:image\/|images\/)/.test(p) ? p : '');
 
 // Older dishes have a single "photo"; everything now uses a "photos" list.
+const DEFAULT_CHOICES = [{name:'Chicken', category:''}, {name:'Beef', category:''}];
+const favs = new Set((() => { try { return JSON.parse(store.get('chef-favs') || '[]') } catch(e) { return [] } })());
+let chefChoices = [], chef = null; // chef = her Chef's choice: {c:[names], o:'own words'}
+try { chef = JSON.parse(store.get('chef-choice') || 'null'); } catch(e) {}
+const chefNow = () => {
+  if(!chef) return null;
+  const c = chef.c.filter(n => chefChoices.some(x => x.name === n));
+  return c.length || chef.o ? {c, o:chef.o} : null;
+};
+const chefLabel = x => "Chef's choice" + (x.c.length ? ` (${x.c.join(', ')})` : '');
+const saveChef = () => store.set('chef-choice', chef ? JSON.stringify(chef) : '');
 const upgrade = list => list.map(({photo, ...d}) => ({...d, photos:d.photos || (photo ? [photo] : []), options:d.options || []}));
 const isPicked = d => picks.has(d.id) && d.options.every(o => o.choices.includes(picks.get(d.id)[o.name]));
 const chosen = c => Object.values(c || {}).join(', ');
@@ -303,7 +347,7 @@ function el(tag, props, ...kids){ const n = document.createElement(tag); Object.
 function render(){
   const list = $('#list'); list.textContent = '';
   if(!dishes.length) list.append(el('li',{className:'empty',textContent:'No dishes yet. Add one in settings.'}));
-  for(const d of dishes){
+  for(const d of [...dishes].sort((a,b) => favs.has(b.id) - favs.has(a.id))){
     const on = isPicked(d);
     const toggle = () => {
       if(on) picks.delete(d.id);
@@ -321,16 +365,26 @@ function render(){
     pick.onclick = add.onclick = toggle;
     const rec = d.recipe && el('button',{className:'icon rec',innerHTML:ICONS.book,ariaLabel:'Recipe for '+d.name,title:'Recipe'});
     if(rec) rec.onclick = () => openRecipe(d, on ? picks.get(d.id) : null);
-    list.append(el('li',{className:on?'selected':''}, thumb, pick, rec, add));
+    const loved = favs.has(d.id);
+    const fav = el('button',{className:'icon fav',innerHTML:ICONS.heart,ariaLabel:(loved?'Unfavorite ':'Favorite ')+d.name,title:'Favorite'});
+    fav.setAttribute('aria-pressed', loved);
+    fav.onclick = () => { loved ? favs.delete(d.id) : favs.add(d.id); store.set('chef-favs', JSON.stringify([...favs])); render(); };
+    list.append(el('li',{className:on?'selected':''}, thumb, pick, el('div',{className:'side'}, fav, rec), add));
   }
-  const n = dishes.filter(isPicked).length;
+  const mine = chefNow(), card = $('#chefCard');
+  card.hidden = !chefChoices.length;
+  card.className = mine ? 'selected' : '';
+  card.innerHTML = '';
+  card.append(el('span',{}, el('span',{className:'name',textContent:"Chef's choice"}), el('span',{className:'blurb',textContent:mine ? [mine.c.join(', '), mine.o].filter(Boolean).join(': ') : 'Let him decide'})),
+    el('span',{className:'icon add',innerHTML:mine ? ICONS.check : ICONS.plus}));
+  const n = dishes.filter(isPicked).length + (mine ? 1 : 0);
   $('#bar').hidden = !n;
   $('#review').textContent = 'Review order (' + n + ')';
   $('#banner').hidden = !dirty;
   $('#discard').hidden = !dirty;
   $('#publish').disabled = !dirty || busy;
   $('#publish').textContent = dirty ? 'Publish' : 'Nothing to publish';
-  $('#addDish').disabled = $('#openImport').disabled = busy;
+  $('#addDish').disabled = $('#openImport').disabled = $('#editChef').disabled = busy;
   const m = $('#manage'); m.textContent = '';
   for(const d of dishes){
     const b = el('button',{className:'btn',textContent:'Edit',disabled:busy,ariaLabel:'Edit '+d.name});
@@ -360,14 +414,68 @@ $('#pickForm').onsubmit = e => {
   savePicks(); $('#pickDlg').close(); render();
 };
 
+/* ---------- chef's choice ---------- */
+const chefPicked = () => [...document.querySelectorAll('#chefGroups input:checked')].map(i => i.value);
+const chefReady = () => $('#chefAdd').disabled = !chefPicked().length && !$('#chefOwn').value.trim();
+function showOwn(on){ $('#chefOwnField').hidden = !on; $('#chefMore').hidden = on; }
+$('#chefCard').onclick = () => {
+  const mine = chefNow(), box = $('#chefGroups'); box.textContent = '';
+  // Options with no category come first, with no heading.
+  const cats = [...new Set(chefChoices.map(c => c.category || ''))].sort((a,b) => (a !== '') - (b !== ''));
+  for(const cat of cats) box.append(el('fieldset',{}, cat && el('legend',{textContent:cat}),
+    el('div',{className:'choices'}, ...chefChoices.filter(c => (c.category || '') === cat).map(c =>
+      el('label',{}, el('input',{type:'checkbox',value:c.name,checked:!!mine?.c.includes(c.name)}), el('span',{textContent:c.name}))))));
+  $('#chefOwn').value = mine?.o || ''; showOwn(!!mine?.o);
+  $('#chefRemove').hidden = !mine; chefReady();
+  $('#chefDlg').showModal();
+};
+$('#chefMore').onclick = () => { showOwn(true); $('#chefOwn').focus(); };
+$('#chefForm').oninput = $('#chefForm').onchange = chefReady;
+$('#chefForm').onsubmit = e => {
+  e.preventDefault();
+  const next = {c:chefPicked(), o:$('#chefOwn').value.trim()};
+  if(!next.c.length && !next.o) return;
+  chef = next; saveChef(); $('#chefDlg').close(); render();
+};
+$('#chefRemove').onclick = () => { chef = null; saveChef(); $('#chefDlg').close(); render(); };
+
+function chefRow(c){
+  const name = el('input',{type:'text',value:c?.name || '',maxLength:40,placeholder:'Chicken'});
+  const cat = el('input',{type:'text',value:c?.category || '',maxLength:40});
+  cat.setAttribute('list','chefCats');
+  const remove = el('button',{type:'button',className:'btn danger',textContent:'Remove'});
+  const row = el('div',{className:'opt'}, el('label',{className:'field'}, 'Option', name), el('label',{className:'field'}, 'Category (optional)', cat), el('div',{className:'row'}, remove));
+  remove.onclick = () => row.remove();
+  $('#chefRows').append(row);
+  return name;
+}
+$('#editChef').onclick = () => {
+  $('#chefRows').textContent = ''; $('#chefStatus').textContent = '';
+  chefChoices.forEach(chefRow);
+  $('#chefCats').textContent = '';
+  [...new Set(chefChoices.map(c => c.category).filter(Boolean))].forEach(c => $('#chefCats').append(el('option',{value:c})));
+  $('#chefEditDlg').showModal();
+};
+$('#chefAddRow').onclick = () => chefRow().focus();
+$('#chefEditForm').onsubmit = e => {
+  e.preventDefault();
+  const next = [...document.querySelectorAll('#chefRows .opt')].map(row => {
+    const [name, category] = [...row.querySelectorAll('input')].map(i => i.value.trim());
+    return {name, category};
+  }).filter(c => c.name);
+  if(new Set(next.map(c => c.name.toLowerCase())).size < next.length){ $('#chefStatus').textContent = 'Two options have the same name.'; return; }
+  chefChoices = next; $('#chefEditDlg').close(); saveDraft();
+};
+
 /* ---------- order ---------- */
 let stamp = 0;
 function orderText(){
   const note = $('#note').value.trim(), mine = dishes.filter(isPicked);
-  const link = {order:mine.map(d => d.id).join('.'), t:stamp, note};
+  const link = {order:mine.map(d => d.id).join('.'), t:stamp, note}, x = chefNow();
+  if(x) link.chef = JSON.stringify(x);
   const c = Object.fromEntries(mine.filter(d => d.options.length).map(d => [d.id, picks.get(d.id)]));
   if(Object.keys(c).length) link.c = JSON.stringify(c);
-  return "I'd love:\n" + mine.map(d => '• ' + label(d.name, picks.get(d.id))).join('\n') + (note ? '\nNote: ' + note : '')
+  return "I'd love:\n" + [...mine.map(d => '• ' + label(d.name, picks.get(d.id))), ...(x ? ['• ' + chefLabel(x) + (x.o ? ': ' + x.o : '')] : [])].join('\n') + (note ? '\nNote: ' + note : '')
     + '\n\nSave this order: ' + location.origin + location.pathname + '#' + new URLSearchParams(link);
 }
 function updateOrder(){
@@ -382,7 +490,7 @@ $('#copy').onclick = async () => {
   try { await navigator.clipboard.writeText(orderText()); $('#orderStatus').textContent = 'Copied. Paste it into a message to him.'; }
   catch(e) { $('#orderStatus').textContent = "Couldn't copy. Press and hold the order to select it."; }
 };
-$('#clear').onclick = () => { picks.clear(); $('#note').value = ''; savePicks(); $('#orderDlg').close(); render(); };
+$('#clear').onclick = () => { chef = null; saveChef(); picks.clear(); $('#note').value = ''; savePicks(); $('#orderDlg').close(); render(); };
 
 /* ---------- saved orders (kept on this phone) ---------- */
 let orders = [], current = null;
@@ -395,7 +503,7 @@ function renderOrders(){
   const list = $('#orders'); list.textContent = '';
   if(!orders.length) list.append(el('li',{},el('small',{textContent:'No orders yet. Tap the link in her text to save one here.'})));
   for(const o of orders){
-    const b = el('button',{}, el('span',{textContent:o.items.map(dishName).join(', ')}), el('small',{textContent:when(o.at)}));
+    const b = el('button',{}, el('span',{textContent:[...o.items.map(dishName), ...(o.chef ? [chefLabel(o.chef)] : [])].join(', ')}), el('small',{textContent:when(o.at)}));
     b.onclick = () => openSaved(o);
     list.append(el('li',{},b));
   }
@@ -411,20 +519,24 @@ function openSaved(o){
     if(b) b.onclick = () => openRecipe(d, i.choices);
     list.append(el('li',{}, el('span',{textContent:dishName(i)}), b || el('small',{textContent:'No recipe'})));
   }
+  if(o.chef) list.append(el('li',{}, el('span',{}, el('span',{textContent:chefLabel(o.chef)}), o.chef.o && el('small',{textContent:o.chef.o}))));
+  $('#shop').hidden = !o.items.length;
   $('#savedDlg').showModal();
 }
 function takeOrderLink(){
   const q = new URLSearchParams(location.hash.slice(1));
-  if(!q.get('order')) return;
+  if(!q.has('order')) return;
   history.replaceState(null, '', location.pathname);
   const at = Number(q.get('t')) || Date.now();
   let c = {};
   try { c = JSON.parse(q.get('c') || '{}'); } catch(e) {}
   const items = q.get('order').split('.').map(id => dishes.find(d => d.id === id)).filter(Boolean).map(d => ({id:d.id, name:d.name, choices:c[d.id] || {}}));
-  if(!items.length) return;
-  const id = at + ':' + items.map(i => i.id + chosen(i.choices)).join('.');
+  let x = null;
+  try { const v = JSON.parse(q.get('chef') || 'null'); if(v) x = {c:v.c.map(String), o:String(v.o || '')}; } catch(e) {}
+  if(!items.length && !x) return;
+  const id = at + ':' + items.map(i => i.id + chosen(i.choices)).join('.') + (x ? JSON.stringify(x) : '');
   let o = orders.find(x => x.id === id);
-  if(!o){ o = {id, at, items, note:q.get('note') || '', ticks:[]}; orders.unshift(o); orders.sort((a,b) => b.at - a.at); saveOrders(); renderOrders(); }
+  if(!o){ o = {id, at, items, chef:x, note:q.get('note') || '', ticks:[]}; orders.unshift(o); orders.sort((a,b) => b.at - a.at); saveOrders(); renderOrders(); }
   openSaved(o);
 }
 $('#delOrder').onclick = async () => {
@@ -538,7 +650,7 @@ function openRecipe(d, choices){
 /* ---------- editing ---------- */
 function saveDraft(){
   dirty = true;
-  const ok = store.set('chef-draft', JSON.stringify({dishes, base}));
+  const ok = store.set('chef-draft', JSON.stringify({dishes, chefChoices, base}));
   $('#pubStatus').textContent = ok ? '' : "Too big to keep on this phone. Publish before closing the page.";
   render();
 }
@@ -831,7 +943,7 @@ async function publish(){
     const kept = new Set(out.flatMap(d => d.photos));
     for(const path of new Set(upgrade(JSON.parse(now.text).dishes).flatMap(d => d.photos)))
       if(path.startsWith('images/') && !kept.has(path)) file(path, {sha:null});
-    const text = JSON.stringify({dishes:out}, null, 1) + '\n';
+    const text = JSON.stringify({dishes:out, chefChoices}, null, 1) + '\n';
     file('menu.json', {content:text});
     const parent = await api('/git/commits/' + now.head);
     const t = await api('/git/trees','POST',{base_tree:parent.tree.sha, tree});
@@ -874,7 +986,7 @@ async function load(){
   theme(document.documentElement.dataset.theme);
   try {
     const draft = JSON.parse(store.get('chef-draft') || 'null');
-    if(draft){ dishes = upgrade(draft.dishes); base = draft.base; dirty = true; }
+    if(draft){ dishes = upgrade(draft.dishes); base = draft.base; chefChoices = draft.chefChoices || JSON.parse(base).chefChoices || DEFAULT_CHOICES; dirty = true; }
     else {
       if(token) base = await remote().then(r => r.text, () => '');
       if(!base){
@@ -882,7 +994,8 @@ async function load(){
         if(!r.ok) throw new Error();
         base = await r.text();
       }
-      dishes = upgrade(JSON.parse(base).dishes);
+      const data = JSON.parse(base);
+      dishes = upgrade(data.dishes); chefChoices = data.chefChoices || DEFAULT_CHOICES;
     }
     $('#gear').disabled = false;
     render(); renderOrders(); takeOrderLink();
