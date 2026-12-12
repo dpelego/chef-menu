@@ -1,124 +1,409 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="porcelain">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chef's Menu</title>
-<meta name="claude:search" content="A personal home restaurant menu. Pick dishes and a day, add a note, then copy or text the order to the cook. Styled like a bistro menu card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1ee">
+<title>Chef Dymas</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@400;500;700&display=swap">
+<script>try{var t=localStorage.getItem('chef-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#23201c;--mute:#746b5e;--line:#ddd2bf;--acc:#9c2f3f;--on:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#171412;--card:#211d1a;--ink:#f1eadd;--mute:#a99e8d;--line:#3a332c;--acc:#e0707e;--on:#1c1210}}
-:root[data-theme="light"]{--bg:#f6f1e7;--card:#fffdf8;--ink:#23201c;--mute:#746b5e;--line:#ddd2bf;--acc:#9c2f3f;--on:#fff}
-:root[data-theme="dark"]{--bg:#171412;--card:#211d1a;--ink:#f1eadd;--mute:#a99e8d;--line:#3a332c;--acc:#e0707e;--on:#1c1210}
+:root,[data-theme="porcelain"]{--bg:#eef1ee;--surface:#fff;--ink:#16201b;--muted:#5c6861;--line:#d9e0da;--accent:#1f5c46;--on:#fff;--display:"Fraunces",Georgia,serif;--weight:450;--size:1.16rem;--radius:18px;color-scheme:light}
+[data-theme="supper"]{--bg:#241019;--surface:#321826;--ink:#f5eadb;--muted:#c0a7b1;--line:#4d2b3c;--accent:#dcae54;--on:#241019;--display:"Cormorant Garamond",Georgia,serif;--weight:700;--size:1.4rem;--radius:6px;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,"Times New Roman",serif;padding:0 18px 120px}
-main,header{max-width:560px;margin:0 auto}
-button,input,textarea,a.btn{font:inherit;color:inherit}
-button,a.btn{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:10px 16px;text-decoration:none;display:inline-block}
-.primary{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--on)!important}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Manrope",system-ui,sans-serif;padding-bottom:110px}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,.name{font-family:var(--display);font-weight:var(--weight);line-height:1.2}
+.btn{border:1px solid var(--line);border-radius:999px;padding:11px 18px;font-weight:700;font-size:.93rem;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.btn.danger{color:#c4453f;border-color:currentColor}
+.icon{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+header.wrap{display:flex;justify-content:space-between;align-items:flex-start;padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:18px}
+h1{font-size:2.5rem;margin:0}
+header p{margin:4px 0 0;color:var(--muted)}
+#banner{background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:10px 12px 10px 16px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.9rem}
+
+#list{list-style:none;margin:0 auto;padding:4px 14px;background:var(--surface);border-radius:var(--radius)}
+#list li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:12px 0}
+#list li:last-child{border-bottom:0}
+.pick{flex:1;display:flex;gap:14px;align-items:center;text-align:left;min-width:0;min-height:52px}
+.pick img{width:68px;height:68px;object-fit:cover;border-radius:calc(var(--radius) - 4px);flex:none}
+.name{display:block;font-size:var(--size)}
+.blurb{display:block;color:var(--muted);font-size:.85rem;line-height:1.4;margin-top:2px}
+.rec{color:var(--muted);opacity:.7;width:36px}
+.add{border:1.5px solid var(--line);width:38px;height:38px;color:var(--accent)}
+.selected .add{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.selected .name{color:var(--accent)}
+.empty{padding:28px 4px;color:var(--muted);text-align:center}
+
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%)}
+#bar .btn{display:block;width:100%;max-width:568px;margin:0 auto;min-height:52px}
+
+dialog{width:min(100vw - 20px,560px);max-height:92dvh;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);padding:0;overscroll-behavior:contain}
+dialog::backdrop{background:#0009}
+.head{position:sticky;top:0;background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 10px 8px 20px;z-index:1}
+.head h2{margin:0;font-size:1.45rem}
+.body{padding:4px 20px 22px}
+.body h3{font-size:1.15rem;margin:22px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+label.field{display:block;font-weight:700;font-size:.85rem;margin-top:14px}
+label.field small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-weight:400;font-size:1rem}
+textarea.md{min-height:220px;font:13px/1.55 ui-monospace,Menlo,monospace}
+.hint{color:var(--muted);font-size:.83rem;margin:8px 0 0}
+.status{font-size:.88rem;margin:10px 0 0;min-height:1.3em}
+.status:empty{margin:0;min-height:0}
+a{color:var(--accent)}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:14px;margin:0;user-select:all}
+
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.themes button{border:2px solid var(--line);border-radius:14px;padding:12px;text-align:left}
+.themes button[aria-pressed="true"]{border-color:var(--accent)}
+.swatch{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-bottom:8px;border:1px solid var(--line)}
+.swatch i{flex:1}
+#manage{list-style:none;margin:0;padding:0}
+#manage li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}
+#preview{display:block;max-width:100%;max-height:180px;border-radius:12px;margin-top:8px}
+
+#recipeBody>img{width:100%;max-height:280px;object-fit:cover;border-radius:12px}
+#recipeBody h2{font-size:1.3rem;margin:24px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+#recipeBody ul,#recipeBody ol{padding-left:22px}
+#recipeBody li{margin-bottom:8px}
+#recipeBody li.task{list-style:none;margin-left:-22px}
+#recipeBody li.task label{display:flex;gap:10px;align-items:flex-start}
+#recipeBody li.task input{width:19px;height:19px;flex:none;margin-top:3px;accent-color:var(--accent)}
+#recipeBody input:checked+span{text-decoration:line-through;color:var(--muted)}
+#recipeBody blockquote{margin:12px 0;padding:10px 14px;background:var(--bg);border-left:3px solid var(--accent);border-radius:6px}
+#recipeBody table{width:100%;border-collapse:collapse;font-size:.9rem}
+#recipeBody td,#recipeBody th{text-align:left;border-bottom:1px solid var(--line);padding:6px 4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<style>
-header{text-align:center;padding:34px 0 8px}
-h1{font-size:38px;font-weight:400;font-style:italic;margin:0;color:var(--acc)}
-header p{margin:6px 0;color:var(--mute)}
-.sample{font-size:13px;border:1px dashed var(--line);border-radius:8px;padding:4px 10px;display:inline-block}
-h2{font-size:13px;letter-spacing:.22em;text-transform:uppercase;text-align:center;margin:30px 0 8px;color:var(--mute);font-weight:400}
-.dish{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 4px}
-.dish span{flex:1}
-.dish b{display:block;font-size:19px;font-weight:400}
-.dish small{color:var(--mute);font-style:italic;font-size:14px}
-.dish i{font-style:normal;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;flex:none}
-.dish[aria-pressed="true"] i{background:var(--acc);border-color:var(--acc);color:var(--on)}
-.dish[aria-pressed="true"] b{color:var(--acc)}
-</style>
-<header>
-  <h1>Chef Dymas</h1>
-  <p>Open for one very important guest. What are you craving?</p>
-  <p class="sample">Sample dishes, to be swapped for the real menu</p>
+<header class="wrap">
+  <div><h1>Chef Dymas</h1><p>What are you craving?</p></div>
+  <button class="icon" id="gear" aria-label="Settings" disabled><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
 </header>
-<main id="menu">
-  <h2>Breakfast</h2>
-  <button class="dish" aria-pressed="false"><span><b>French toast</b><small>Cinnamon, berries, maple syrup</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Veggie omelette</b><small>Peppers, onion, cheese</small></span><i>+</i></button>
-  <h2>Mains</h2>
-  <button class="dish" aria-pressed="false"><span><b>Steak and garlic butter</b><small>Seared, rested, sliced</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Creamy tomato pasta</b><small>Basil and parmesan</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Lemon herb salmon</b><small>Pan-roasted</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Taco night</b><small>Build your own</small></span><i>+</i></button>
-  <h2>Sides</h2>
-  <button class="dish" aria-pressed="false"><span><b>Crispy potatoes</b><small>Rosemary and sea salt</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Green salad</b><small>House vinaigrette</small></span><i>+</i></button>
-  <h2>Dessert</h2>
-  <button class="dish" aria-pressed="false"><span><b>Chocolate mousse</b><small>Worth the wait</small></span><i>+</i></button>
-  <button class="dish" aria-pressed="false"><span><b>Chef's surprise</b><small>You trust him, right?</small></span><i>+</i></button>
+<main class="wrap">
+  <div id="banner" hidden><span>Changes are only on this phone.</span><button class="btn primary" id="bannerPublish">Publish</button></div>
+  <ul id="list"><li class="empty">Loading the menu…</li></ul>
 </main>
+<div id="bar" hidden><button class="btn primary" id="review"></button></div>
 
-<style>
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
-#bar button{display:block;width:100%;max-width:560px;margin:0 auto}
-#bar button:disabled{opacity:.55;cursor:default}
-dialog{width:min(92vw,460px);border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:20px}
-dialog::backdrop{background:#0008}
-dialog h3{margin:0 0 12px;font-weight:400;font-style:italic;font-size:24px}
-.days{display:flex;flex-wrap:wrap;gap:8px}
-.days button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px}
-pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:10px;padding:12px;user-select:all}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-#status{color:var(--mute);font-size:14px;min-height:20px;margin:8px 0 0}
-</style>
-<div id="bar"><button id="review" class="primary" disabled>Tap a dish to start</button></div>
-<dialog id="sheet">
-  <h3>Your order</h3>
-  <div class="days">
-    <button aria-pressed="true">Tonight</button><button aria-pressed="false">Tomorrow</button><button aria-pressed="false">This weekend</button>
+<dialog id="orderDlg">
+  <div class="head"><h2>Your order</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <pre id="orderText"></pre>
+    <label class="field">Note for the chef <small>(optional)</small><textarea id="note" rows="2"></textarea></label>
+    <div class="row"><a class="btn primary" id="sms" href="#" style="text-decoration:none;color:var(--on)">Text it to him</a><button class="btn" id="copy">Copy order</button><button class="btn" id="clear">Clear order</button></div>
+    <p class="status" id="orderStatus" role="status"></p>
   </div>
-  <textarea id="note" rows="2" placeholder="Note for the chef (optional)" aria-label="Note for the chef"></textarea>
-  <pre id="order"></pre>
-  <div class="actions">
-    <a class="btn primary" id="sms" href="#">Text it to him</a>
-    <button id="copy">Copy order</button>
-    <button id="close">Back</button>
-  </div>
-  <p id="status" role="status"></p>
 </dialog>
-<script>
-// Put your number here (e.g. "+12065550123") so the text is pre-addressed.
-const CHEF_PHONE = "";
-const $ = s => document.querySelector(s);
-const dishes = [...document.querySelectorAll(".dish")];
-const days = [...document.querySelectorAll(".days button")];
-const name = d => d.querySelector("b").textContent;
-const picked = () => dishes.filter(d => d.getAttribute("aria-pressed") === "true");
 
-function set(d, on){ d.setAttribute("aria-pressed", on); d.querySelector("i").textContent = on ? "✓" : "+"; }
-function update(){
-  const n = picked().length;
-  $("#review").disabled = !n;
-  $("#review").textContent = n ? "Review order (" + n + ")" : "Tap a dish to start";
-  const day = days.find(b => b.getAttribute("aria-pressed") === "true").textContent;
-  const note = $("#note").value.trim();
-  const text = "Order for " + day.toLowerCase() + ":\n" + picked().map(d => "• " + name(d)).join("\n") + (note ? "\nNote: " + note : "");
-  $("#order").textContent = text;
-  $("#sms").href = "sms:" + CHEF_PHONE + "?&body=" + encodeURIComponent(text);
-  $("#status").textContent = "";
-  try { localStorage.setItem("menu-picks", JSON.stringify(picked().map(name))); } catch(e){}
-}
-dishes.forEach(d => d.onclick = () => { set(d, d.getAttribute("aria-pressed") !== "true"); update(); });
-days.forEach(b => b.onclick = () => { days.forEach(x => x.setAttribute("aria-pressed", x === b)); update(); });
-$("#note").oninput = update;
-$("#review").onclick = () => $("#sheet").showModal();
-$("#close").onclick = () => $("#sheet").close();
-$("#copy").onclick = async () => {
-  try { await navigator.clipboard.writeText($("#order").textContent); $("#status").textContent = "Copied. Paste it into a text to the chef."; }
-  catch(e){ $("#status").textContent = "Couldn't copy. Press and hold the order above to copy it."; }
+<dialog id="recipeDlg">
+  <div class="head"><h2 id="recipeTitle"></h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body" id="recipeBody"></div>
+</dialog>
+
+<dialog id="settingsDlg">
+  <div class="head"><h2>Settings</h2><button class="icon close" aria-label="Close"></button></div>
+  <div class="body">
+    <h3>Theme</h3>
+    <div class="themes">
+      <button data-set="porcelain"><span class="swatch"><i style="background:#eef1ee"></i><i style="background:#fff"></i><i style="background:#1f5c46"></i></span>Porcelain</button>
+      <button data-set="supper"><span class="swatch"><i style="background:#241019"></i><i style="background:#321826"></i><i style="background:#dcae54"></i></span>Supper club</button>
+    </div>
+    <h3>Dishes</h3>
+    <ul id="manage"></ul>
+    <div class="row"><button class="btn primary" id="addDish">Add dish</button></div>
+    <h3>Publishing</h3>
+    <label class="field">GitHub token <small>(chef's phone only)</small><input type="password" id="token" autocomplete="off" placeholder="github_pat_…"></label>
+    <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a> for the chef-menu repository only, with Contents set to read and write. It stays in this browser.</p>
+    <div class="row"><button class="btn primary" id="publish">Publish</button><button class="btn" id="discard">Discard changes</button></div>
+    <p class="status" id="pubStatus" role="status"></p>
+  </div>
+</dialog>
+
+<dialog id="editDlg">
+  <div class="head"><h2 id="editTitle"></h2><button class="icon close" aria-label="Close"></button></div>
+  <form class="body" id="editForm">
+    <label class="field">Name<input type="text" id="fName" required maxlength="80"></label>
+    <label class="field">Short description <small>(optional)</small><input type="text" id="fBlurb" maxlength="140"></label>
+    <label class="field">Category <small>(optional)</small><input type="text" id="fCat" list="cats" maxlength="40"></label><datalist id="cats"></datalist>
+    <label class="field">Picture <small>(optional)</small></label>
+    <img id="preview" alt="" hidden>
+    <div class="row" style="margin-top:6px"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="fPhoto" accept="image/*" hidden></label><button type="button" class="btn" id="noPhoto">Remove picture</button></div>
+    <label class="field">Recipe <small>(optional, Markdown)</small><textarea class="md" id="fRecipe"></textarea></label>
+    <p class="hint">## Heading · - item · - [ ] checkbox · 1. step · **bold** · &gt; note</p>
+    <p class="status" id="editStatus" role="status"></p>
+    <div class="row"><button class="btn primary">Save dish</button><button type="button" class="btn danger" id="del">Delete dish</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirmDlg">
+  <div class="body" style="padding-top:20px"><p id="confirmText" style="margin:0"></p><div class="row"><button class="btn primary" id="yes"></button><button class="btn" id="no">Cancel</button></div></div>
+</dialog>
+
+<script>
+const REPO = 'dpelego/chef-menu';
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try { return localStorage.getItem(k) } catch(e) { return null } },
+  set(k,v){ try { v ? localStorage.setItem(k,v) : localStorage.removeItem(k); return true } catch(e) { return false } }
 };
-try { const saved = JSON.parse(localStorage.getItem("menu-picks") || "[]"); dishes.forEach(d => set(d, saved.includes(name(d)))); } catch(e){}
-update();
+const ICONS = {
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zm0 0v13"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+};
+let dishes = [], base = '', dirty = false, busy = false, editing = null, photo = '';
+let token = store.get('chef-token') || '';
+const picks = new Set(JSON.parse(store.get('chef-picks') || '[]'));
+const shots = {}; // just-published pictures, until GitHub Pages serves them
+const src = p => shots[p] || (/^(data:image\/|images\/)/.test(p) ? p : '');
+
+function el(tag, props, ...kids){ const n = document.createElement(tag); Object.assign(n, props); n.append(...kids.filter(Boolean)); return n; }
+
+/* ---------- menu ---------- */
+function render(){
+  const list = $('#list'); list.textContent = '';
+  if(!dishes.length) list.append(el('li',{className:'empty',textContent:'No dishes yet. Add one in settings.'}));
+  for(const d of dishes){
+    const on = picks.has(d.id);
+    const pick = el('button',{className:'pick'},
+      src(d.photo) && el('img',{src:src(d.photo),alt:''}),
+      el('span',{}, el('span',{className:'name',textContent:d.name}), d.blurb && el('span',{className:'blurb',textContent:d.blurb})));
+    const add = el('button',{className:'icon add',innerHTML:on?ICONS.check:ICONS.plus,ariaLabel:(on?'Remove ':'Add ')+d.name});
+    pick.setAttribute('aria-pressed', on); add.setAttribute('aria-pressed', on);
+    pick.onclick = add.onclick = () => { on ? picks.delete(d.id) : picks.add(d.id); savePicks(); render(); };
+    const rec = d.recipe && el('button',{className:'icon rec',innerHTML:ICONS.book,ariaLabel:'Recipe for '+d.name,title:'Recipe'});
+    if(rec) rec.onclick = () => openRecipe(d);
+    list.append(el('li',{className:on?'selected':''}, pick, rec, add));
+  }
+  const n = dishes.filter(d => picks.has(d.id)).length;
+  $('#bar').hidden = !n;
+  $('#review').textContent = 'Review order (' + n + ')';
+  $('#banner').hidden = !dirty;
+  $('#discard').hidden = !dirty;
+  $('#publish').disabled = !dirty || busy;
+  $('#addDish').disabled = busy;
+  const m = $('#manage'); m.textContent = '';
+  for(const d of dishes){
+    const b = el('button',{className:'btn',textContent:'Edit',disabled:busy,ariaLabel:'Edit '+d.name});
+    b.onclick = () => openEdit(d);
+    m.append(el('li',{}, el('span',{textContent:d.name}), b));
+  }
+}
+const savePicks = () => store.set('chef-picks', JSON.stringify([...picks]));
+
+/* ---------- order ---------- */
+function orderText(){
+  const note = $('#note').value.trim();
+  return "I'd love:\n" + dishes.filter(d => picks.has(d.id)).map(d => '• ' + d.name).join('\n') + (note ? '\nNote: ' + note : '');
+}
+function updateOrder(){
+  const t = orderText();
+  $('#orderText').textContent = t;
+  $('#sms').href = 'sms:?&body=' + encodeURIComponent(t);
+  $('#orderStatus').textContent = '';
+}
+$('#review').onclick = () => { updateOrder(); $('#orderDlg').showModal(); };
+$('#note').oninput = updateOrder;
+$('#copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(orderText()); $('#orderStatus').textContent = 'Copied. Paste it into a message to him.'; }
+  catch(e) { $('#orderStatus').textContent = "Couldn't copy. Press and hold the order to select it."; }
+};
+$('#clear').onclick = () => { picks.clear(); $('#note').value = ''; savePicks(); $('#orderDlg').close(); render(); };
+
+/* ---------- recipe (small, escape-first Markdown) ---------- */
+function markdown(text){
+  const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const inline = s => esc(s)
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g,'<em>$1</em>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  let out = '', open = '';
+  const close = () => { if(open) out += '</' + open + '>'; open = ''; };
+  const need = (tag, attr='') => { if(open !== tag){ close(); out += '<' + tag + attr + '>'; open = tag; } };
+  for(const line of text.split(/\r?\n/)){
+    let m;
+    if(!line.trim()) close();
+    else if(m = line.match(/^(#{1,3})\s+(.*)/)){ close(); const h = m[1].length < 3 ? 'h2' : 'h3'; out += `<${h}>${inline(m[2])}</${h}>`; }
+    else if(m = line.match(/^\s*[-*]\s+\[([ xX])\]\s+(.*)/)){ need('ul'); out += `<li class="task"><label><input type="checkbox"${m[1]===' '?'':' checked'}><span>${inline(m[2])}</span></label></li>`; }
+    else if(m = line.match(/^\s*[-*]\s+(.*)/)){ need('ul'); out += `<li>${inline(m[1])}</li>`; }
+    else if(m = line.match(/^\s*(\d+)\.\s+(.*)/)){ need('ol', ` start="${m[1]}"`); out += `<li>${inline(m[2])}</li>`; }
+    else if(m = line.match(/^>\s?(.*)/)){ need('blockquote'); out += inline(m[1]) + ' '; }
+    else if(line.startsWith('|')){ if(/^[|\s:-]+$/.test(line)) continue; need('table'); out += '<tr>' + line.replace(/^\||\|$/g,'').split('|').map(c => `<td>${inline(c.trim())}</td>`).join('') + '</tr>'; }
+    else if(/^---+$/.test(line)){ close(); out += '<hr>'; }
+    else { need('p'); out += inline(line) + ' '; }
+  }
+  close();
+  return out;
+}
+function openRecipe(d){
+  $('#recipeTitle').textContent = d.name;
+  $('#recipeBody').innerHTML = markdown(d.recipe);
+  if(src(d.photo)) $('#recipeBody').prepend(el('img',{src:src(d.photo),alt:''}));
+  $('#recipeDlg').showModal();
+  $('#recipeDlg').scrollTop = 0;
+}
+
+/* ---------- editing ---------- */
+function saveDraft(){
+  dirty = true;
+  const ok = store.set('chef-draft', JSON.stringify({dishes, base}));
+  $('#pubStatus').textContent = ok ? '' : "Too big to keep on this phone. Publish before closing the page.";
+  render();
+}
+function showPreview(){ $('#preview').hidden = !photo; $('#preview').src = src(photo); $('#noPhoto').hidden = !photo; }
+function openEdit(d){
+  editing = d;
+  $('#editTitle').textContent = d ? 'Edit dish' : 'New dish';
+  $('#fName').value = d?.name || ''; $('#fBlurb').value = d?.blurb || '';
+  $('#fCat').value = d?.category || ''; $('#fRecipe').value = d?.recipe || '';
+  $('#fPhoto').value = ''; $('#editStatus').textContent = '';
+  photo = d?.photo || ''; showPreview();
+  $('#del').hidden = !d;
+  $('#cats').textContent = '';
+  [...new Set(dishes.map(x => x.category).filter(Boolean))].forEach(c => $('#cats').append(el('option',{value:c})));
+  $('#editDlg').showModal();
+  $('#editDlg').scrollTop = 0;
+}
+async function shrink(file){
+  const img = await createImageBitmap(file, {imageOrientation:'from-image'});
+  const k = Math.min(1, 1000 / Math.max(img.width, img.height));
+  const c = el('canvas',{width:Math.round(img.width*k), height:Math.round(img.height*k)});
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .8);
+}
+$('#fPhoto').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try { photo = await shrink(f); $('#editStatus').textContent = ''; showPreview(); }
+  catch(err) { $('#editStatus').textContent = "This picture format won't open here. Try a JPEG or PNG."; }
+};
+$('#noPhoto').onclick = () => { photo = ''; $('#fPhoto').value = ''; showPreview(); };
+$('#addDish').onclick = () => openEdit(null);
+$('#editForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('#fName').value.trim();
+  if(!name){ $('#editStatus').textContent = 'Give the dish a name.'; return; }
+  const d = editing || {id:'d' + Date.now().toString(36)};
+  Object.assign(d, {name, blurb:$('#fBlurb').value.trim(), category:$('#fCat').value.trim(), photo, recipe:$('#fRecipe').value.trim()});
+  if(!editing) dishes.push(d);
+  $('#editDlg').close(); saveDraft();
+};
+function ask(text, yes){
+  return new Promise(done => {
+    const dlg = $('#confirmDlg');
+    $('#confirmText').textContent = text; $('#yes').textContent = yes;
+    dlg.returnValue = '';
+    $('#yes').onclick = () => dlg.close('yes');
+    $('#no').onclick = () => dlg.close();
+    dlg.onclose = () => done(dlg.returnValue === 'yes');
+    dlg.showModal();
+  });
+}
+$('#del').onclick = async () => {
+  if(!await ask(`Delete “${editing.name}” and its recipe?`, 'Delete dish')) return;
+  dishes = dishes.filter(d => d !== editing); picks.delete(editing.id); savePicks();
+  $('#editDlg').close(); saveDraft();
+};
+
+/* ---------- GitHub ---------- */
+async function api(path, method='GET', body){
+  const r = await fetch('https://api.github.com/repos/' + REPO + path, {
+    method, cache:'no-store', body: body && JSON.stringify(body),
+    headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'}
+  });
+  if(!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).message || r.statusText), {status:r.status});
+  return r.json();
+}
+async function remote(){
+  const head = (await api('/git/ref/heads/main')).object.sha;
+  const file = await api('/contents/menu.json?ref=' + head);
+  const bytes = Uint8Array.from(atob(file.content.replace(/\s/g,'')), c => c.charCodeAt(0));
+  return {head, text:new TextDecoder().decode(bytes)};
+}
+async function publish(){
+  const say = t => $('#pubStatus').textContent = t;
+  if(!$('#settingsDlg').open) $('#settingsDlg').showModal();
+  if(!token){ say('Add your GitHub token above to publish.'); $('#token').focus(); return; }
+  if(busy) return;
+  busy = true; render(); say('Publishing…');
+  try {
+    const now = await remote();
+    if(now.text !== base && !await ask('The published menu has changed since you started editing. Publishing will replace it with what is on this phone.', 'Replace it')){ say('Not published.'); return; }
+    const out = dishes.map(d => ({...d})), tree = [], file = (path, more) => tree.push({path, mode:'100644', type:'blob', ...more});
+    for(const d of out){
+      if(!d.photo.startsWith('data:')) continue;
+      const blob = await api('/git/blobs','POST',{content:d.photo.split(',')[1], encoding:'base64'});
+      const path = `images/${d.id}-${Date.now()}.jpg`;
+      file(path, {sha:blob.sha}); shots[path] = d.photo; d.photo = path;
+    }
+    const kept = new Set(out.map(d => d.photo));
+    for(const d of JSON.parse(now.text).dishes) if(d.photo?.startsWith('images/') && !kept.has(d.photo)) file(d.photo, {sha:null});
+    const text = JSON.stringify({dishes:out}, null, 1) + '\n';
+    file('menu.json', {content:text});
+    const parent = await api('/git/commits/' + now.head);
+    const t = await api('/git/trees','POST',{base_tree:parent.tree.sha, tree});
+    const commit = await api('/git/commits','POST',{message:'Update menu', tree:t.sha, parents:[now.head]});
+    await api('/git/refs/heads/main','PATCH',{sha:commit.sha, force:false});
+    dishes = out; base = text; dirty = false; store.set('chef-draft','');
+    say('Published. It reaches other phones in a minute or two.');
+  } catch(e) {
+    say(e.status === 401 ? 'GitHub rejected the token. Paste a new one.'
+      : e.status === 403 || e.status === 404 ? "The token can't write to chef-menu. Check its repository and Contents permission."
+      : 'Not published: ' + e.message + '. Your changes are still here.');
+  } finally { busy = false; render(); }
+}
+
+/* ---------- settings & start ---------- */
+function theme(name){
+  document.documentElement.dataset.theme = name; store.set('chef-theme', name);
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === name));
+  $('meta[name="theme-color"]').content = name === 'supper' ? '#241019' : '#eef1ee';
+}
+document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => theme(b.dataset.set));
+document.querySelectorAll('.close').forEach(b => { b.innerHTML = ICONS.x; b.onclick = () => b.closest('dialog').close(); });
+$('#gear').onclick = () => { $('#token').value = token; $('#settingsDlg').showModal(); };
+$('#token').onchange = e => { token = e.target.value.trim(); store.set('chef-token', token); };
+$('#publish').onclick = $('#bannerPublish').onclick = () => { $('#token').value = token; publish(); };
+$('#discard').onclick = async () => {
+  if(!await ask('Discard the changes on this phone and load the published menu?', 'Discard changes')) return;
+  store.set('chef-draft',''); location.reload();
+};
+
+async function load(){
+  theme(document.documentElement.dataset.theme);
+  try {
+    const draft = JSON.parse(store.get('chef-draft') || 'null');
+    if(draft){ ({dishes, base} = draft); dirty = true; }
+    else {
+      if(token) base = await remote().then(r => r.text, () => '');
+      if(!base){
+        const r = await fetch('menu.json', {cache:'no-cache'});
+        if(!r.ok) throw new Error();
+        base = await r.text();
+      }
+      dishes = JSON.parse(base).dishes;
+    }
+    $('#gear').disabled = false;
+    render();
+  } catch(e) {
+    $('#list').innerHTML = '<li class="empty">The menu didn’t load. Check your connection and refresh.</li>';
+  }
+}
+load();
 </script>
 </body>
 </html>
