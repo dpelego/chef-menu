@@ -233,8 +233,28 @@
    "category": "Meat Options"
   },
   {
+   "name": "Chicken (Breast)",
+   "category": "Meat Options"
+  },
+  {
    "name": "Beef (Ground)",
-   "category": ""
+   "category": "Meat Options"
+  },
+  {
+   "name": "Beef (Shredded)",
+   "category": "Meat Options"
+  },
+  {
+   "name": "Spanish",
+   "category": "Cuisine"
+  },
+  {
+   "name": "Indian",
+   "category": "Cuisine"
+  },
+  {
+   "name": "American",
+   "category": "Cuisine"
   }
  ]
 }
