@@ -104,6 +104,50 @@
     "images/dmxkwmjr6-1797109561570.jpg"
    ],
    "options": []
+  },
+  {
+   "id": "dmxm9auyy",
+   "name": "Quesadilla",
+   "blurb": "Kay-sah-diluh",
+   "category": "",
+   "photos": [
+    "images/dmxm9auyy-1797191362831-0.jpg"
+   ],
+   "options": [
+    {
+     "name": "Filling",
+     "choices": [
+      "Only Cheese",
+      "Ground Beef",
+      "Ground Chicken",
+      "Chicken Breast",
+      "Shredded Beef"
+     ]
+    }
+   ],
+   "recipe": ""
+  },
+  {
+   "id": "dmxm9brd1",
+   "name": "Lasagna",
+   "blurb": "",
+   "category": "",
+   "photos": [
+    "images/dmxm9brd1-1797191363516-0.jpg",
+    "images/dmxm9brd1-1797191364174-1.jpg"
+   ],
+   "options": [],
+   "recipe": ""
+  }
+ ],
+ "chefChoices": [
+  {
+   "name": "Chicken (Ground)",
+   "category": "Meat Options"
+  },
+  {
+   "name": "Beef (Ground)",
+   "category": ""
   }
  ]
 }
